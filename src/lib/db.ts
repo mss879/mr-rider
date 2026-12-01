@@ -18,9 +18,11 @@ import {
 } from "@/lib/data";
 import {
   MODELS_PER_BRAND,
-  applyBrandRows,
+  applyTaxonomy,
   isModelNavCategory,
   type BrandRow,
+  type CategoryRow,
+  type TaxonomyRows,
 } from "@/lib/taxonomy";
 
 /* ---------- row shapes (snake_case, as created by the migrations) ---------- */
@@ -251,25 +253,47 @@ const SHELF_ORDER: OrderClause[] = [
   { column: "id", ascending: true },
 ];
 
-/** BRANDS — public.brands, edited from /admin → Brands (migration 26).
+/** BRANDS AND CATEGORIES — public.brands and public.categories, edited from
+    /admin → Brands and /admin → Categories (migrations 26 and 27).
 
-    Laid over the code's brand list (applyBrandRows) before anything that
-    prints a brand name renders, and handed to <BrandSync> in the root layout
-    so the browser carries the same list. Read at most once a minute per
-    server instance: the brand list changes a few times a year, and it rides
-    along on every page. Null when the table cannot be read — the code's list
-    stands in. */
-const BRAND_TTL_MS = 60_000;
-let brandCache: { at: number; rows: Promise<BrandRow[] | null> } | null = null;
+    Laid over the code's lists (applyTaxonomy) before anything that prints a
+    brand or category renders, and handed to <TaxonomySync> in the root
+    layout so the browser carries the same lists. Read at most once a minute
+    per server instance: they change a few times a year, and they ride along
+    on every page. A list that cannot be read comes back null — the code's
+    list stands in for it. */
+const TAXONOMY_TTL_MS = 60_000;
+let taxonomyCache: { at: number; rows: Promise<TaxonomyRows> } | null = null;
 
-export function loadBrands(): Promise<BrandRow[] | null> {
-  if (brandCache && Date.now() - brandCache.at < BRAND_TTL_MS) return brandCache.rows;
-  const rows = fetchBrandRows().then((r) => {
-    applyBrandRows(r);
-    return r;
-  });
-  brandCache = { at: Date.now(), rows };
+export function loadTaxonomy(): Promise<TaxonomyRows> {
+  if (taxonomyCache && Date.now() - taxonomyCache.at < TAXONOMY_TTL_MS) {
+    return taxonomyCache.rows;
+  }
+  const rows = Promise.all([fetchBrandRows(), fetchCategoryRows()]).then(
+    ([brands, categories]) => {
+      const r = { brands, categories };
+      applyTaxonomy(r);
+      return r;
+    },
+  );
+  taxonomyCache = { at: Date.now(), rows };
   return rows;
+}
+
+/* Until migration 27 runs, in_menu and types do not exist and this returns
+   null: the code's fifteen categories stay exactly as they are. */
+async function fetchCategoryRows(): Promise<CategoryRow[] | null> {
+  const sb = getSupabase();
+  if (!sb) return null;
+  const { data, error } = await sb
+    .from("categories")
+    .select("slug,name,blurb,sort_order,in_menu,types")
+    .order("sort_order");
+  if (error) {
+    console.warn(`[db] categories: ${error.message} — using the category list in the code`);
+    return null;
+  }
+  return (data as unknown as CategoryRow[]) ?? null;
 }
 
 async function fetchBrandRows(): Promise<BrandRow[] | null> {
@@ -291,13 +315,13 @@ async function fetchBrandRows(): Promise<BrandRow[] | null> {
 
 /** SHOP — /shop, homepage grids */
 export const getProducts = async () => {
-  await loadBrands();
+  await loadTaxonomy();
   return fromTable<ProductRow, Product>("products", toProduct, mockProducts, SHELF_ORDER, CARD_COLUMNS);
 };
 
 /** DAILY LISTINGS — /daily-listings (view from migration 02) */
 export const getDailyProducts = async () => {
-  await loadBrands();
+  await loadTaxonomy();
   return fromTable<ProductRow, Product>(
     "daily_listings",
     toProduct,
@@ -309,7 +333,7 @@ export const getDailyProducts = async () => {
 
 /** CLEARANCE MARKET — /clearance (view from migration 05) */
 export const getClearanceProducts = async () => {
-  await loadBrands();
+  await loadTaxonomy();
   return fromTable<ProductRow, Product>(
     "clearance_items",
     toProduct,
@@ -339,7 +363,7 @@ export async function getProductDescription(id: string): Promise<string> {
     photo (the grids take two) and the description. Null when there is no such
     product, so the page can 404. */
 export async function getProduct(id: string): Promise<Product | null> {
-  await loadBrands();
+  await loadTaxonomy();
   const sb = getSupabase();
   const mock = () => mockProducts.find((p) => p.id === id) ?? null;
   if (!sb) return mock();

@@ -35,6 +35,12 @@ export type Category = {
   name: string;
   blurb: string;
   sections: MenuSection[];
+  /** Unticked "Show in the menu" in the admin (categories.in_menu, migration 27).
+      Kept out of `categories`; still in `allCategories`. */
+  hidden?: boolean;
+  /** Made in /admin → Categories: its product types come from the database,
+      and it can be deleted once empty. */
+  custom?: boolean;
 };
 
 export type Subcategory = {
@@ -600,21 +606,28 @@ const SUBCATEGORY_NAMES: Record<string, string> = {
   "pumps-inflation": "Pumps & Inflation",
 };
 
-/** Flattened product types, in menu order. */
-export const subcategories: Subcategory[] = categories.flatMap((c) =>
-  c.sections
-    .filter((s) => s.kind !== "brand")
-    .flatMap((s) =>
-      s.items.map((slug) => ({
-        slug,
-        name: SUBCATEGORY_NAMES[slug] ?? slug,
-        category: c.slug,
-        section: s.title,
-        future: s.kind === "future" || undefined,
-        note: s.note,
-      })),
-    ),
-);
+/** Product types of the given categories, in menu order. `names` holds the
+    names of types made in the admin, which the table above does not know. */
+function flattenTypes(list: Category[], names?: Map<string, string>): Subcategory[] {
+  return list.flatMap((c) =>
+    c.sections
+      .filter((s) => s.kind !== "brand")
+      .flatMap((s) =>
+        s.items.map((slug) => ({
+          slug,
+          name: names?.get(slug) ?? SUBCATEGORY_NAMES[slug] ?? slug,
+          category: c.slug,
+          section: s.title,
+          future: s.kind === "future" || undefined,
+          note: s.note,
+        })),
+      ),
+  );
+}
+
+/** Flattened product types, in menu order — hidden categories' included, so
+    their products keep a name and the admin can still file things there. */
+export const subcategories: Subcategory[] = flattenTypes(categories);
 
 /* ---------------------------------------------------------------
    BRANDS — Brand Placement sheet
@@ -1163,7 +1176,12 @@ export const utilityNav = [
    LOOKUPS
    --------------------------------------------------------------- */
 
-const categoryBySlug = new Map(categories.map((c) => [c.slug, c]));
+/** Every category, hidden ones included — the admin's pick-lists, names and
+    breadcrumbs read this. `categories` is what the menu, footer, homepage and
+    shop rail show. Both are kept up to date by applyTaxonomy(). */
+export const allCategories: Category[] = [...categories];
+
+const categoryBySlug = new Map(allCategories.map((c) => [c.slug, c]));
 const subcategoryBySlug = new Map(subcategories.map((s) => [s.slug, s]));
 const brandBySlug = new Map(brands.map((b) => [b.slug, b]));
 
@@ -1206,19 +1224,21 @@ export function subcategoriesOf(
 export const directoryBrands = brands.filter((b) => !b.house);
 
 /* ---------------------------------------------------------------
-   BRANDS FROM THE DATABASE (migration 26)
+   BRANDS AND CATEGORIES FROM THE DATABASE (migrations 26 and 27)
 
-   The list above is the client-approved starting point. The live list is
-   public.brands, which the club edits from /admin → Brands: a new brand, a
-   corrected name, the aisles a brand belongs in, whether it is listed on
-   /brands. applyBrandRows() lays those rows over this module, in place, so
-   every brandName(), brandsOf(), directoryBrands and menu section in the
-   app — server and browser alike — reads the club's current list without
-   each caller having to fetch it.
+   The lists above are the client-approved starting point. The live lists
+   are public.brands and public.categories, which the club edits from
+   /admin → Brands and /admin → Categories: a new brand or category, a
+   corrected name, the aisles a brand belongs in, a category taken off the
+   menu. applyTaxonomy() lays those rows over this module, in place, so
+   every brandName(), categoryName(), subcategoriesOf(), menu section and
+   pick-list in the app — server and browser alike — reads the club's
+   current lists without each caller having to fetch them.
 
-   Called on the server by loadBrands() (lib/db.ts) and in the browser by
-   <BrandSync> in the root layout, with the same rows, so the two render the
-   same thing. Idempotent: the same rows twice is a no-op.
+   Called on the server by loadTaxonomy() (lib/db.ts) and in the browser by
+   <TaxonomySync> in the root layout, with the same rows, so the two render
+   the same thing. Idempotent: the same rows twice is a no-op. A list that
+   could not be read (null) leaves that part of the module as it is.
    --------------------------------------------------------------- */
 
 /** One row of public.brands, as the site reads it. */
@@ -1231,65 +1251,161 @@ export type BrandRow = {
   house?: boolean | null;
 };
 
+/** One row of public.categories, as the site reads it (migration 27). */
+export type CategoryRow = {
+  slug: string;
+  name: string;
+  blurb?: string | null;
+  sort_order?: number | null;
+  in_menu?: boolean | null;
+  /** Product types of a category made in the admin. Null for the original
+      fifteen, whose product types and menu columns are the code's. */
+  types?: { slug: string; name: string }[] | null;
+};
+
+export type TaxonomyRows = {
+  brands: BrandRow[] | null;
+  categories: CategoryRow[] | null;
+};
+
+const cloneCategory = (c: Category): Category => ({
+  ...c,
+  sections: c.sections.map((s) => ({ ...s, items: [...s.items] })),
+});
+const BASE_CATEGORIES = new Map(categories.map((c) => [c.slug, cloneCategory(c)]));
+const BASE_CATEGORY_ORDER = new Map(categories.map((c, i) => [c.slug, i]));
 const BASE_BRANDS: Brand[] = brands.map((b) => ({ ...b, categories: [...b.categories] }));
-const BASE_BRAND_SECTIONS: string[][][] = categories.map((c) =>
-  c.sections.filter((s) => s.kind === "brand").map((s) => [...s.items]),
+const BASE_BRAND_SECTIONS = new Map(
+  categories.map((c) => [
+    c.slug,
+    c.sections.filter((s) => s.kind === "brand").map((s) => [...s.items]),
+  ]),
 );
-let appliedBrandRows = "";
+let appliedTaxonomy = "";
 
-export function applyBrandRows(rows: BrandRow[] | null | undefined): void {
-  // No rows = the database was unreachable or empty; the code's list stands.
-  if (!rows || rows.length === 0) return;
+export function applyTaxonomy(rows: TaxonomyRows | null | undefined): void {
+  if (!rows) return;
   const key = JSON.stringify(rows);
-  if (key === appliedBrandRows) return;
-  appliedBrandRows = key;
+  if (key === appliedTaxonomy) return;
+  appliedTaxonomy = key;
+  applyCategories(rows.categories);
+  applyBrands(rows.brands);
+}
 
-  const base = new Map(BASE_BRANDS.map((b) => [b.slug, b]));
-  const next: Brand[] = rows
+function applyCategories(rows: CategoryRow[] | null): void {
+  // No rows = the database was unreachable, or migration 27 has not run.
+  if (!rows || rows.length === 0) return;
+
+  const typeNames = new Map<string, string>();
+  const rank = (r: CategoryRow) => r.sort_order ?? Number.MAX_SAFE_INTEGER;
+  const next: Category[] = rows
     .filter((r) => r.slug && r.name)
-    .map((r) => {
-      const known = base.get(r.slug);
+    .map((r, i) => ({ r, i }))
+    .sort(
+      (a, b) =>
+        rank(a.r) - rank(b.r) ||
+        (BASE_CATEGORY_ORDER.get(a.r.slug) ?? Infinity) -
+          (BASE_CATEGORY_ORDER.get(b.r.slug) ?? Infinity) ||
+        a.i - b.i,
+    )
+    .map(({ r }) => {
+      const base = BASE_CATEGORIES.get(r.slug);
+      const types = Array.isArray(r.types)
+        ? r.types.filter((t) => t && t.slug && t.name)
+        : null;
+      for (const t of types ?? []) typeNames.set(t.slug, t.name);
+
+      /* The original categories keep the code's menu columns. One made in the
+         admin gets a column of its own product types, and a Shop by Brand
+         column that applyBrands() fills from the brands ticked for it. */
+      const sections: MenuSection[] =
+        base && !types
+          ? cloneCategory(base).sections
+          : [
+              {
+                title: "Shop by Type",
+                kind: "product",
+                items: (types ?? []).map((t) => t.slug),
+              },
+              { title: "Shop by Brand", kind: "brand", items: [] },
+            ];
+
       return {
-        ...(known ?? { treatment: "filter" as const }),
         slug: r.slug,
         name: r.name,
-        categories: Array.isArray(r.categories) ? r.categories : (known?.categories ?? []),
-        house: r.house ?? known?.house ?? undefined,
-        hidden: r.in_directory === false || undefined,
+        blurb: r.blurb ?? base?.blurb ?? "",
+        sections,
+        hidden: r.in_menu === false || undefined,
+        custom: types ? true : undefined,
       };
-    })
-    .sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" }));
+    });
+  if (next.length === 0) return;
 
-  brands.splice(0, brands.length, ...next);
-  brandBySlug.clear();
-  for (const b of brands) brandBySlug.set(b.slug, b);
-  directoryBrands.splice(
-    0,
-    directoryBrands.length,
-    ...brands.filter((b) => !b.house && !b.hidden),
-  );
+  allCategories.splice(0, allCategories.length, ...next);
+  categories.splice(0, categories.length, ...next.filter((c) => !c.hidden));
+  categoryBySlug.clear();
+  for (const c of allCategories) categoryBySlug.set(c.slug, c);
 
-  /* Menu columns. The approved placements stay where the sheet put them, as
-     long as the brand still exists and still lists that aisle.
+  subcategories.splice(0, subcategories.length, ...flattenTypes(allCategories, typeNames));
+  subcategoryBySlug.clear();
+  for (const s of subcategories) subcategoryBySlug.set(s.slug, s);
+}
+
+function applyBrands(rows: BrandRow[] | null): void {
+  const base = new Map(BASE_BRANDS.map((b) => [b.slug, b]));
+
+  // No rows = the database was unreachable or empty; the brand list stands.
+  if (rows && rows.length > 0) {
+    const next: Brand[] = rows
+      .filter((r) => r.slug && r.name)
+      .map((r) => {
+        const known = base.get(r.slug);
+        return {
+          ...(known ?? { treatment: "filter" as const }),
+          slug: r.slug,
+          name: r.name,
+          categories: Array.isArray(r.categories) ? r.categories : (known?.categories ?? []),
+          house: r.house ?? known?.house ?? undefined,
+          hidden: r.in_directory === false || undefined,
+        };
+      })
+      .sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" }));
+
+    brands.splice(0, brands.length, ...next);
+    brandBySlug.clear();
+    for (const b of brands) brandBySlug.set(b.slug, b);
+    directoryBrands.splice(
+      0,
+      directoryBrands.length,
+      ...brands.filter((b) => !b.house && !b.hidden),
+    );
+  }
+
+  /* Menu columns — redone every time, because applyCategories() may have
+     just rebuilt the categories. The approved placements stay where the
+     sheet put them, as long as the brand still exists and still lists that
+     aisle.
 
      The sheet gave many brands an aisle without a menu link (Look under Road
      Bikes, most accessory brands), so "belongs in the aisle" cannot by itself
      mean "linked from its menu". Only what the club ADDS in the admin does:
-     a new brand's aisles, or an aisle newly ticked on an existing brand. That
-     joins the aisle's "Shop by Brand" column (its last brand column where it
-     has none by that name, e.g. Accessories → Other Brands). Aisles with no
-     brand column at all (Components, Apparel…) offer brands through the shop
-     filters only, as before. */
+     a new brand's aisles, an aisle newly ticked on an existing brand, or any
+     brand ticked for a category made in the admin. That joins the aisle's
+     "Shop by Brand" column (its last brand column where it has none by that
+     name, e.g. Accessories → Other Brands). Aisles with no brand column at
+     all (Components, Apparel…) offer brands through the shop filters only,
+     as before. */
   const added = (b: Brand, cat: string) => {
     const known = base.get(b.slug);
     return !known || !known.categories.includes(cat);
   };
-  categories.forEach((c, ci) => {
+  for (const c of allCategories) {
     const sections = c.sections.filter((s) => s.kind === "brand");
-    if (sections.length === 0) return;
+    if (sections.length === 0) continue;
+    const approved = BASE_BRAND_SECTIONS.get(c.slug) ?? [];
     const belongs = (slug: string) => brandBySlug.get(slug)?.categories.includes(c.slug) ?? false;
     sections.forEach((s, si) => {
-      s.items = (BASE_BRAND_SECTIONS[ci][si] ?? []).filter(belongs);
+      s.items = (approved[si] ?? []).filter(belongs);
     });
     const target =
       sections.find((s) => /^shop by brand/i.test(s.title)) ?? sections[sections.length - 1];
@@ -1298,11 +1414,12 @@ export function applyBrandRows(rows: BrandRow[] | null | undefined): void {
       if (b.house || placed.has(b.slug) || !b.categories.includes(c.slug)) continue;
       if (added(b, c.slug)) target.items.push(b.slug);
     }
-  });
+  }
 }
 
-/** Lower-case, hyphenated id for a new brand: "Factor" → "factor",
-    "100%" → "100-percent", "Muc-Off" → "muc-off". */
+/** Lower-case, hyphenated id for a new brand or category: "Factor" →
+    "factor", "100%" → "100-percent", "Muc-Off" → "muc-off",
+    "Gravel & Adventure" → "gravel-and-adventure". */
 export function brandSlug(name: string): string {
   return name
     .normalize("NFKD")
@@ -1313,6 +1430,8 @@ export function brandSlug(name: string): string {
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
 }
+
+export const categorySlug = brandSlug;
 
 /* Aisles that navigate CATEGORY → BRAND → MODEL rather than
    category → product type.

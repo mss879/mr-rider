@@ -11,6 +11,7 @@ import { MAX_PRODUCT_IMAGES, PRODUCT_IMAGE_BUCKET } from "@/lib/images";
 import {
   brandName,
   brands,
+  allCategories,
   categories,
   subcategoriesOf,
   subcategoryName,
@@ -84,7 +85,14 @@ const fields: FieldDef[] = [
     label: "Category",
     type: "select",
     required: true,
-    options: categories.map((c) => ({ value: c.slug, label: c.name })),
+    // Read when the form opens, so a category added in the Categories tab is
+    // offered straight away. Hidden ones stay pickable — and say so.
+    optionsFor: () =>
+      allCategories.map((c) => ({
+        value: c.slug,
+        label: c.hidden ? `${c.name} (hidden from the menu)` : c.name,
+      })),
+    hint: "Not in the list? Add it in the Categories tab first, then come back.",
   },
   {
     key: "subcategory",
@@ -94,9 +102,14 @@ const fields: FieldDef[] = [
     // Product types follow the chosen category, future-expansion rows included
     // so stock can be added before a section goes live.
     optionsFor: (r: RowData) =>
-      subcategoriesOf(String(r.category ?? categories[0].slug), {
+      subcategoriesOf(String(r.category ?? allCategories[0].slug), {
         includeFuture: true,
-      }).map((s) => ({ value: s.slug, label: `${s.section} · ${s.name}` })),
+      }).map((s) => ({
+        value: s.slug,
+        // "Drivetrain · Chains" says where a type sits; "Shop by Type · …"
+        // (a category made in the admin) says nothing, so it is left off.
+        label: /^shop by (type|product)$/i.test(s.section) ? s.name : `${s.section} · ${s.name}`,
+      })),
   },
   /* BUG-02 — the "also show under (brand collections)" multiselect is off the
      product form. It rendered all 104 brand checkboxes (every entry in `brands`,
@@ -207,8 +220,8 @@ export default function AdminProducts({ sb }: { sb: SupabaseClient }) {
       newRow={() => ({
         id: `p-${Date.now().toString(36)}`,
         brand: "",
-        category: categories[0].slug,
-        subcategory: subcategoriesOf(categories[0].slug)[0]?.slug ?? "",
+        category: categories[0]?.slug ?? allCategories[0].slug,
+        subcategory: subcategoriesOf(categories[0]?.slug ?? allCategories[0].slug)[0]?.slug ?? "",
         // BUG-02 — no `collections: []` seed any more. With the field def gone
         // the key is read by nothing and saved by nothing (save() walks `fields`),
         // so seeding it would only suggest the form still writes it. New rows get

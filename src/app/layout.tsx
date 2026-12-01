@@ -8,8 +8,8 @@ import SiteJsonLd from "@/components/SiteJsonLd";
 import MotionProvider from "@/components/motion/MotionProvider";
 import Preloader from "@/components/Preloader";
 import { CREDIT } from "@/lib/credit";
-import BrandSync from "@/components/BrandSync";
-import { getNavAvailability, loadBrands } from "@/lib/db";
+import TaxonomySync from "@/components/TaxonomySync";
+import { getNavAvailability, loadTaxonomy } from "@/lib/db";
 import { MOTION_BOOT } from "@/lib/motion";
 import {
   SITE_NAME,
@@ -135,9 +135,10 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   // Drives the mega-menu: menu entries with no stock behind them stay hidden.
-  // The brand rows are the club's own list (migration 26), sent to the
-  // browser so client components name brands the way the server did.
-  const [availability, brandRows] = await Promise.all([getNavAvailability(), loadBrands()]);
+  // The brand and category rows are the club's own lists (migrations 26 and
+  // 27), sent to the browser so client components name them the way the
+  // server did.
+  const [availability, taxonomy] = await Promise.all([getNavAvailability(), loadTaxonomy()]);
 
   return (
     // The boot script below adds a class to this element before React
@@ -158,11 +159,11 @@ export default async function RootLayout({
             covers the page from the first paint. Pure CSS — see Preloader. */}
         <Preloader />
         <MotionProvider />
-        <BrandSync rows={brandRows}>
+        <TaxonomySync rows={taxonomy}>
           <SiteHeader availability={availability} />
           <main className="flex-1">{children}</main>
           <SiteFooter />
-        </BrandSync>
+        </TaxonomySync>
       </body>
     </html>
   );

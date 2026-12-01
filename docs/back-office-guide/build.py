@@ -15,6 +15,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 GUIDES = {
     "guide.html": "MR-RIDER-Back-Office-Guide.pdf",
     "brands.html": "MR-RIDER-Brands-Quick-Guide.pdf",
+    "categories.html": "MR-RIDER-Categories-Quick-Guide.pdf",
 }
 CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 

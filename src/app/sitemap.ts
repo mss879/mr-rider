@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { loadTaxonomy } from "@/lib/db";
 import { categories } from "@/lib/taxonomy";
 import { absolute } from "@/lib/site";
 
@@ -7,7 +8,9 @@ import { absolute } from "@/lib/site";
    Public pages plus one entry per shop aisle, since /shop?cat=… is how the
    catalog is actually navigated. /admin, /account and /inquiries are left
    out: they are private, and two of them are behind the membership gate. */
-export default function sitemap(): MetadataRoute.Sitemap {
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  // The club's category list (migration 27), hidden ones left out.
+  await loadTaxonomy();
   const now = new Date();
 
   const pages: { path: string; priority: number; freq: MetadataRoute.Sitemap[number]["changeFrequency"] }[] = [

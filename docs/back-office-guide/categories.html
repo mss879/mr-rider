@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>MR.RIDER — Categories Quick Guide</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="guide.css">
+<style>
+  /* Drawings used only in this guide. */
+  .cb { display: flex; align-items: center; gap: 1.8mm; font-size: 8.4pt; }
+  .cb i { width: 3.2mm; height: 3.2mm; border: 1.2px solid #0a0a0a; display: inline-block; position: relative; flex: none; }
+  .cb.on i { background: #0a0a0a; }
+  .cb.on i::after { content: ""; position: absolute; left: 0.9mm; top: 0.2mm; width: 0.9mm; height: 1.8mm; border: solid #fff; border-width: 0 0.45mm 0.45mm 0; transform: rotate(45deg); }
+  .select { border: 1px solid #bdbdbd; padding: 1.8mm 2.5mm; display: flex; justify-content: space-between; margin-bottom: 1mm; }
+  .menu { border: 1px solid #0a0a0a; border-top: none; font-size: 8.6pt; margin-bottom: 3mm; }
+  .menu div { padding: 1.2mm 2.5mm; }
+  .menu .hl { background: #0a0a0a; color: #fff; }
+  .menu .dim { color: #9a9a9a; }
+  .ui .field.area { min-height: 15mm; line-height: 1.55; }
+  .ui .hint { font-size: 7.6pt; color: #5c5c5c; margin: -2mm 0 3mm; }
+  .rowcard { display: flex; align-items: center; gap: 2.5mm; border: 1px solid #bdbdbd; padding: 2mm 2.5mm; font-size: 8.6pt; margin-bottom: 1.5mm; }
+  .rowcard b { flex: 1; }
+  .chip { font-family: var(--mono); font-size: 6pt; font-weight: 600; letter-spacing: 0.12em; background: #0a0a0a; color: #fff; padding: 0.8mm 1.6mm; }
+  .cover h1 { font-size: 52pt; }
+  .ask { border: 1.5px solid #0a0a0a; padding: 4mm 5mm; margin: 0 0 6mm; break-inside: avoid; }
+  .ask .label { display: block; font-family: var(--mono); font-weight: 600; font-size: 7.5pt; letter-spacing: 0.2em; text-transform: uppercase; margin-bottom: 1.5mm; }
+  .ask p { margin: 0 0 1.5mm; }
+  .ask p:last-child { margin: 0; }
+</style>
+</head>
+<body>
+
+<section class="cover">
+  <div class="stripe">MEMBERS ONLY · CLUB ADMINISTRATION</div>
+  <img class="logo" src="../../public/logo.png" alt="MR.RIDER">
+  <p class="eyebrow">Back office · quick guide</p>
+  <h1>Categories</h1>
+  <p class="sub">Adding a new category, putting products in it, and taking a category off the menu. Step by step.</p>
+  <div class="meta"><span>mr-rider.netlify.app/admin</span><span>December 2026</span></div>
+</section>
+
+<!-- ================= 01 ================= -->
+<section>
+  <p class="kicker">Section 01</p>
+  <h2><span class="num">01</span>Before you start</h2>
+  <p class="lead">Categories are the aisles of the shop, such as <b>Road Bikes</b> or <b>Helmets</b>. Each one holds product types, such as Road Helmets or Aero Helmets. You manage them in the back office's <b>Categories</b> tab, next to Brands.</p>
+
+  <div class="ask">
+    <span class="label">Your two questions, answered</span>
+    <p><b>“Delete E-Bike.”</b> E-Bikes holds 14 products. All of them are e-bike accessories (batteries, racks, cables), and none is a bike. The categories the website started with can't be deleted, so nothing is ever lost by accident. You <b>hide</b> one instead. It comes off the menu, the footer and the homepage, and you can bring it back any time. See section 04.</p>
+    <p><b>“Add a new category.”</b> Add it in the Categories tab (section 02), then put products in it from the Products tab (section 03).</p>
+  </div>
+
+  <table>
+    <thead><tr><th style="width:44%">I want to…</th><th>Go to</th></tr></thead>
+    <tbody>
+      <tr><td>Add a new category</td><td>Section 02 · Categories tab</td></tr>
+      <tr><td>Put a product in a category</td><td>Section 03 · Products tab</td></tr>
+      <tr><td>Take a category off the menu</td><td>Section 04 · Categories tab</td></tr>
+      <tr><td>Rename, move or delete a category</td><td>Section 05 · Categories tab</td></tr>
+    </tbody>
+  </table>
+
+  <div class="note"><span class="label">Signing in</span><p>Open <b>mr-rider.netlify.app/admin</b>, sign in with <code>admin@mrrider.lk</code> and the admin password, as usual.</p></div>
+</section>
+
+<!-- ================= 02 ================= -->
+<section class="page">
+  <p class="kicker">Section 02</p>
+  <h2><span class="num">02</span>Add a new category</h2>
+  <p class="lead">Example: <b>Gravel Bikes</b>, with two product types, <b>Gravel Bikes</b> and <b>Gravel Framesets</b>.</p>
+
+  <div class="two">
+    <div>
+      <ol class="steps">
+        <li>Open the <b>Categories</b> tab.</li>
+        <li>Search for <code>Gravel</code> first, in case it's already there.</li>
+        <li>Press <span class="btn">+ Add new</span>.</li>
+        <li>In <b>Category name</b>, type <code>Gravel Bikes</code>, with the capitals exactly as riders should see them.</li>
+        <li>In <b>Short description</b>, type one line, or leave it empty.</li>
+        <li>In <b>Product types</b>, type one per line: <code>Gravel Bikes</code>, press Enter, then <code>Gravel Framesets</code>.</li>
+        <li>In <b>Position in the menu</b>, type <code>3</code> to make it the third category. Leave it empty to add it at the end.</li>
+        <li>Leave <b>Show in the menu</b> ticked.</li>
+        <li>Press <span class="btn">Save</span>. Gravel Bikes appears in the list, marked <b>ADDED HERE</b>.</li>
+      </ol>
+    </div>
+    <div>
+      <div class="ui">
+        <span class="lbl">Category name *</span>
+        <div class="field">Gravel Bikes</div>
+        <span class="lbl">Short description</span>
+        <div class="field">Drop bars, wide tyres, any surface</div>
+        <span class="lbl">Product types</span>
+        <div class="field area">Gravel Bikes<br>Gravel Framesets</div>
+        <p class="hint">One per line. Leave it empty to use the category name.</p>
+        <span class="lbl">Position in the menu</span>
+        <div class="field">3</div>
+        <span class="cb on" style="margin-bottom:3mm"><i></i>Show in the menu</span>
+        <div class="btns"><span class="mini dark">Save</span><span class="mini">Cancel</span></div>
+      </div>
+      <p class="ui-caption">The Categories form, filled in for Gravel Bikes</p>
+    </div>
+  </div>
+
+  <div class="note"><span class="label">When it shows on the website</span><p>The footer and the homepage list it within a couple of minutes. The <b>Shop</b> menu shows it once a product in it is saved <b>with stock</b>. The menu only lists aisles you actually have something in.</p></div>
+  <div class="tip"><span class="label">Product types</span><p>Product types are how riders narrow an aisle down, so pick names a rider would look for. If you only need one, leave the box empty: the category gets one product type with its own name.</p></div>
+</section>
+
+<!-- ================= 03 ================= -->
+<section class="page">
+  <p class="kicker">Section 03</p>
+  <h2><span class="num">03</span>Put products in a category</h2>
+  <p class="lead">Every product has a <b>Category</b> and a <b>Product type</b>. A category you've just added is in the Category menu straight away.</p>
+
+  <div class="two">
+    <div>
+      <ol class="steps">
+        <li>Open the <b>Products</b> tab.</li>
+        <li>For a new product, press <span class="btn">+ Add new</span>. To move a product you've already added, search for it and press <span class="btn ghost">Edit</span>.</li>
+        <li>In the <b>Category</b> menu, choose <b>Gravel Bikes</b>.</li>
+        <li>In the <b>Product type</b> menu, choose <b>Gravel Bikes</b> or <b>Gravel Framesets</b>. This list changes to match the category, so choose the category first.</li>
+        <li>Fill in or check the other fields, then press <span class="btn">Save</span>.</li>
+      </ol>
+    </div>
+    <div>
+      <div class="ui">
+        <span class="lbl">Category *</span>
+        <div class="select"><span>Gravel Bikes</span><span>⌃</span></div>
+        <div class="menu">
+          <div>Road Bikes</div>
+          <div>Framesets</div>
+          <div class="hl">Gravel Bikes</div>
+          <div>Mountain Bikes</div>
+          <div class="dim">…</div>
+        </div>
+        <span class="lbl">Product type *</span>
+        <div class="select"><span>Gravel Framesets</span><span>⌃</span></div>
+      </div>
+      <p class="ui-caption">The Category and Product type menus on the product form</p>
+    </div>
+  </div>
+
+  <div class="tip"><span class="label">Moving products between categories</span><p>Products move one at a time: <b>Edit</b>, choose the new <b>Category</b> and <b>Product type</b>, <b>Save</b>. The product keeps its photos, price, stock and sizes.</p></div>
+  <div class="note"><span class="label">“(hidden from the menu)”</span><p>A hidden category is still in the Category menu, with these words after its name. You can save products there, but riders won't find that aisle in the menu.</p></div>
+</section>
+
+<!-- ================= 04 + 05 ================= -->
+<section class="page">
+  <p class="kicker">Section 04</p>
+  <h2><span class="num">04</span>Take a category off the menu</h2>
+  <p class="lead">Example: <b>E-Bikes</b>. Hiding takes it off the Shop menu, the footer and the homepage. Nothing is deleted, and you can bring it back.</p>
+
+  <div class="two">
+    <div>
+      <ol class="steps">
+        <li>Open the <b>Categories</b> tab.</li>
+        <li>Search for <code>E-Bikes</code> and press <span class="btn ghost">Edit</span> on its row.</li>
+        <li>Untick <b>Show in the menu</b>.</li>
+        <li>Press <span class="btn">Save</span>. The row now says <b>HIDDEN</b>.</li>
+      </ol>
+      <p style="margin:0">To bring it back: <b>Edit</b> → tick <b>Show in the menu</b> → <b>Save</b>.</p>
+    </div>
+    <div>
+      <div class="ui">
+        <div class="rowcard"><b>E-Bikes</b><span class="chip">HIDDEN</span><span class="mini">Edit</span></div>
+        <div class="rowcard"><b>City &amp; Active Bikes</b><span class="mini">Edit</span></div>
+      </div>
+      <p class="ui-caption">The Categories list after hiding E-Bikes</p>
+    </div>
+  </div>
+
+  <div class="note"><span class="label">What happens to its products</span><p>The 14 e-bike accessories stay in the shop with their photos, prices and stock. They still show under <b>Shop All</b> and in search, but the menu no longer has an E-Bikes aisle. If you want them in a menu, move them to another category, such as <b>Accessories</b> (section 03).</p></div>
+
+  <p class="kicker" style="margin-top:8mm">Section 05</p>
+  <h2><span class="num">05</span>Rename, move or delete</h2>
+
+  <table>
+    <thead><tr><th style="width:30%">You want to…</th><th>Do this</th></tr></thead>
+    <tbody>
+      <tr><td>Rename a category</td><td>Categories → <b>Edit</b> → change <b>Category name</b> → <b>Save</b>. Its products and shop links keep working.</td></tr>
+      <tr><td>Move it in the menu</td><td>Categories → <b>Edit</b> → change <b>Position in the menu</b> (1 = first) → <b>Save</b>. The others move down one place.</td></tr>
+      <tr><td>Change its product types</td><td>Only for categories you added. Categories → <b>Edit</b> → add or change lines in <b>Product types</b> → <b>Save</b>. A product type that still has products can't be removed or renamed. Move those products first.</td></tr>
+      <tr><td>Delete a category</td><td>Only for categories you added, once they hold no products: <b>Delete</b> → <b>OK</b>. This cannot be undone. The original categories have no Delete button. Hide them instead (section 04).</td></tr>
+    </tbody>
+  </table>
+
+  <ul class="ticks">
+    <li>Each category is added once. If the form says it's “already in the list”, search for it and press Edit instead.</li>
+    <li>The original categories keep their product types as they are. For a new product type in one of them, ask your developer.</li>
+  </ul>
+</section>
+
+</body>
+</html>

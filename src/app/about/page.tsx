@@ -5,7 +5,7 @@ import PageHero from "@/components/PageHero";
 import { IMAGERY } from "@/lib/imagery";
 import SectionHead from "@/components/SectionHead";
 import { coaches, products } from "@/lib/data";
-import { loadBrands } from "@/lib/db";
+import { loadTaxonomy } from "@/lib/db";
 import { categories, directoryBrands } from "@/lib/taxonomy";
 
 export const revalidate = 60;
@@ -38,7 +38,7 @@ const VALUES = [
 
 export default async function AboutPage() {
   // The brand count reads the club's current list (migration 26).
-  await loadBrands();
+  await loadTaxonomy();
   return (
     <>
       <PageHero

@@ -2,13 +2,8 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import AdminCrud, { type FieldDef, type RowData, type SortOption } from "./AdminCrud";
-import {
-  applyBrandRows,
-  brandSlug,
-  categories,
-  categoryName,
-  type BrandRow,
-} from "@/lib/taxonomy";
+import { allCategories, brandSlug, categoryName } from "@/lib/taxonomy";
+import { refreshTaxonomy } from "./refreshTaxonomy";
 
 /* Brands — public.brands (migration 26). The club adds a brand here before
    giving it to a product, and corrects a name here once for every product
@@ -30,7 +25,12 @@ const fields: FieldDef[] = [
     key: "categories",
     label: "Aisles it belongs in",
     type: "multiselect",
-    options: categories.map((c) => ({ value: c.slug, label: c.name })),
+    // Read when the form opens, so a category added a moment ago is here.
+    optionsFor: () =>
+      allCategories.map((c) => ({
+        value: c.slug,
+        label: c.hidden ? `${c.name} (hidden)` : c.name,
+      })),
     hint:
       "Tick every aisle the brand sells in. It is grouped under these on the Brands page and, where the aisle has a Shop by Brand column, listed there. A brand only shows in a menu once it has products in stock.",
   },
@@ -45,16 +45,6 @@ const SORTS: SortOption[] = [
   { value: "name", label: "Name · A–Z", column: "name", ascending: true },
   { value: "name-desc", label: "Name · Z–A", column: "name", ascending: false },
 ];
-
-/** Re-read the list and lay it over this browser's copy, so the Products
-    tab's Brand menu offers a brand the moment it has been added here. */
-async function refreshBrandList(sb: SupabaseClient) {
-  const { data } = await sb
-    .from("brands")
-    .select("slug,name,categories,in_directory,house")
-    .order("name");
-  if (data) applyBrandRows(data as BrandRow[]);
-}
 
 export default function AdminBrands({ sb }: { sb: SupabaseClient }) {
   return (
@@ -99,7 +89,7 @@ export default function AdminBrands({ sb }: { sb: SupabaseClient }) {
             ? "A brand with that name is already in the list."
             : message
       }
-      onChanged={() => refreshBrandList(sb)}
+      onChanged={() => refreshTaxonomy(sb)}
       summary={(r: RowData) => {
         const aisles = Array.isArray(r.categories) ? (r.categories as string[]) : [];
         return {

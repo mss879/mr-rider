@@ -161,6 +161,7 @@ export default function AdminCrud({
   prepareSave,
   friendlyError,
   onChanged,
+  canDelete,
 }: {
   sb: SupabaseClient;
   table: string;
@@ -195,6 +196,9 @@ export default function AdminCrud({
   friendlyError?: (message: string) => string;
   /** Called after a successful save or delete. */
   onChanged?: () => void;
+  /** Rows that offer a Delete button (all, when omitted). The original
+      categories cannot be deleted, so their rows show none. */
+  canDelete?: (r: RowData) => boolean;
 }) {
   const say = (message: string) => (friendlyError ? friendlyError(message) : message);
   const [rows, setRows] = useState<RowData[]>([]);
@@ -734,17 +738,22 @@ export default function AdminCrud({
                     {f.hint && <p className="mt-1.5 text-xs leading-relaxed text-ink-soft">{f.hint}</p>}
                   </fieldset>
                 ) : f.type === "checkbox" ? (
-                  <label className="flex cursor-pointer items-center gap-2.5 pt-6 text-sm">
-                    <input
-                      type="checkbox"
-                      checked={Boolean(editing[f.key])}
-                      onChange={(e) =>
-                        setEditing({ ...editing, [f.key]: e.target.checked })
-                      }
-                      className="size-4 accent-ink"
-                    />
-                    {f.label}
-                  </label>
+                  <div className="pt-6">
+                    <label className="flex cursor-pointer items-center gap-2.5 text-sm">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(editing[f.key])}
+                        onChange={(e) =>
+                          setEditing({ ...editing, [f.key]: e.target.checked })
+                        }
+                        className="size-4 accent-ink"
+                      />
+                      {f.label}
+                    </label>
+                    {f.hint && (
+                      <p className="mt-1.5 text-xs leading-relaxed text-ink-soft">{f.hint}</p>
+                    )}
+                  </div>
                 ) : (
                   <>
                     <label htmlFor={`f-${table}-${f.key}`} className={labelCls}>
@@ -924,13 +933,15 @@ export default function AdminCrud({
                 >
                   Edit
                 </button>
-                <button
-                  type="button"
-                  onClick={() => remove(r)}
-                  className={`${btnSm} border border-line text-ink-soft hover:border-ink hover:text-ink`}
-                >
-                  Delete
-                </button>
+                {(canDelete?.(r) ?? true) && (
+                  <button
+                    type="button"
+                    onClick={() => remove(r)}
+                    className={`${btnSm} border border-line text-ink-soft hover:border-ink hover:text-ink`}
+                  >
+                    Delete
+                  </button>
+                )}
               </div>
             </div>
           );
