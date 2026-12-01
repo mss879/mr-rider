@@ -36,6 +36,7 @@ Run them **in numeric order** in the Supabase dashboard → **SQL Editor**
 | 24 | `24_specialized_stock_floor.sql` | Every product from 23 starts at 10+ in stock (it arrived with Specialized NZ's warehouse numbers) | 23 |
 | 25 | `25_sizes_and_auction_photos.sql` | Sizes with their own stock on products (`variants`), photos on auction lots, and a currency per lot (LKR by default) | 04, 13, 20 |
 | 26 | `26_brands_managed_in_admin.sql` | Brands are managed from /admin → Brands: `brands.categories` (aisles), five names corrected, admin write policies | 08, 12 |
+| 27 | `27_categories_managed_in_admin.sql` | Categories are managed from /admin → Categories: `categories.in_menu` (hide from the menu), `categories.types` (product types of admin-made categories, synced into `subcategories`), menu position, delete guard for the original fifteen | 08, 09, 12, 26 |
 
 Every file is idempotent (`if not exists` / `on conflict do nothing`), so
 re-running one is safe on its own. Two ordering caveats:
@@ -104,11 +105,19 @@ server console.
   only — the admin form's picker for this was removed in QA round 2 (BUG-02);
   stored values still drive the shop's brand rail and the mega-menu.
 - **Brands**: added, renamed and given aisles from /admin → Brands. The site
-  reads `public.brands` (`loadBrands()` in `src/lib/db.ts`, refreshed every
+  reads `public.brands` (`loadTaxonomy()` in `src/lib/db.ts`, refreshed every
   minute) and lays it over the starting list in `src/lib/taxonomy.ts`
-  (`applyBrandRows`), so a brand added there needs no code change. A brand's
+  (`applyTaxonomy`), so a brand added there needs no code change. A brand's
   `slug` is made from its name once and never changes; renaming touches only
   `name`. A brand with products cannot be deleted (`products.brand` FK).
+- **Categories**: added, renamed, moved and hidden from /admin → Categories,
+  read the same way as brands. A category made there lists its product types
+  in `categories.types`; triggers write them into `subcategories` and refuse
+  to drop one that products still use. Unticking "Show in the menu"
+  (`in_menu = false`) takes a category off the menu, footer, homepage and
+  sitemap without touching its products. The original fifteen
+  (`types is null`) keep their product types and menu columns in the code
+  and cannot be deleted; an admin-made category can, once it is empty.
 - **Sizes**: bikes, helmets, shoes and clothing can carry sizes, each with
   its own stock, from /admin → Products → Edit → Sizes. Stored in
   `products.variants` as `[{"size": "54", "stock": 1}, …]`; when a product
