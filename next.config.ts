@@ -1,8 +1,9 @@
 import type { NextConfig } from "next";
 
-/* Product photography is served from Supabase Storage (migration 13).
-   The wildcard covers hosted projects; a self-hosted instance adds its own
-   host through NEXT_PUBLIC_SUPABASE_URL. */
+/* Product photography is served from Supabase Storage (migration 13), from
+   this project's own host only. A wildcard over *.supabase.co would let
+   anyone run their own images through this site's optimiser, under this
+   site's name. */
 const supabaseHost = (() => {
   try {
     return process.env.NEXT_PUBLIC_SUPABASE_URL
@@ -42,7 +43,7 @@ const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
-  `img-src 'self' blob: data: https://*.supabase.co${supabaseOrigin ? ` ${supabaseOrigin}` : ""}`,
+  `img-src 'self' blob: data:${supabaseOrigin ? ` ${supabaseOrigin}` : ""}`,
   "font-src 'self' data:",
   `connect-src ${connectSrc}`,
   "frame-ancestors 'none'",
@@ -56,22 +57,15 @@ const nextConfig: NextConfig = {
   // Do not advertise the framework to anyone scanning for version-specific bugs.
   poweredByHeader: false,
   images: {
-    remotePatterns: [
-      {
-        protocol: "https",
-        hostname: "**.supabase.co",
-        pathname: "/storage/v1/object/public/**",
-      },
-      ...(supabaseHost && !supabaseHost.endsWith(".supabase.co")
-        ? ([
-            {
-              protocol: "https" as const,
-              hostname: supabaseHost,
-              pathname: "/storage/v1/object/public/**",
-            },
-          ])
-        : []),
-    ],
+    remotePatterns: supabaseHost
+      ? [
+          {
+            protocol: "https",
+            hostname: supabaseHost,
+            pathname: "/storage/v1/object/public/**",
+          },
+        ]
+      : [],
     // The catalog is WebP already (migration 18); AVIF buys a little more on
     // the hero shots without a second stored copy.
     formats: ["image/avif", "image/webp"],

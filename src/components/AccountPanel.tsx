@@ -3,6 +3,11 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import {
+  REFERRAL_CODE_MAX,
+  cleanReferralCode,
+  referralCodeError,
+} from "@/lib/applications";
 import { getSupabaseBrowser } from "@/lib/supabaseBrowser";
 import { useSession } from "@/lib/useSession";
 
@@ -52,15 +57,29 @@ export default function AccountPanel({ next }: { next?: string }) {
     const email = String(data.get("email") ?? "").trim();
     const password = String(data.get("password") ?? "");
     const fullName = String(data.get("full_name") ?? "").trim();
+    const referralCode = String(data.get("referral_code") ?? "");
+
+    if (mode === "signup") {
+      const problem = referralCodeError(referralCode);
+      if (problem) {
+        setError(`Referral code: ${problem}`);
+        return;
+      }
+    }
 
     setBusy(true);
     setError(null);
 
     if (mode === "signup") {
+      /* The database copies referral_code into the rider's profile when the
+         account is created (handle_new_user, migration 28), cleaning and
+         capping it again there — this metadata is the rider's own input. */
       const { data: res, error: err } = await sb.auth.signUp({
         email,
         password,
-        options: { data: { full_name: fullName } },
+        options: {
+          data: { full_name: fullName, referral_code: cleanReferralCode(referralCode) },
+        },
       });
       setBusy(false);
       if (err) {
@@ -258,6 +277,23 @@ export default function AccountPanel({ next }: { next?: string }) {
             className={field}
           />
         </div>
+        {mode === "signup" && (
+          <div>
+            <label htmlFor="ac-referral" className={label}>
+              Referral code <span className="normal-case">(optional)</span>
+            </label>
+            <input
+              id="ac-referral"
+              name="referral_code"
+              autoComplete="off"
+              autoCapitalize="characters"
+              spellCheck={false}
+              maxLength={REFERRAL_CODE_MAX}
+              placeholder="From the member who referred you"
+              className={field}
+            />
+          </div>
+        )}
         {error && (
           <p role="alert" className={notice}>
             {error}

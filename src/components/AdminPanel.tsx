@@ -47,6 +47,8 @@ type ProfileRow = {
   status: "pending" | "paid" | "active" | "rejected";
   is_admin: boolean;
   created_at: string;
+  /** Migration 28 — typed at sign-up, or "". */
+  referral_code?: string;
 };
 
 type MessageRow = {
@@ -411,6 +413,14 @@ export default function AdminPanel() {
                     {p.email} · joined {fmtDate(p.created_at)}
                     {p.rides ? ` · rides: ${p.rides}` : ""}
                   </p>
+                  {p.referral_code && (
+                    <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.14em]">
+                      Referral code{" "}
+                      <span className="border border-ink px-1.5 py-0.5 font-semibold normal-case tracking-[0.06em]">
+                        {p.referral_code}
+                      </span>
+                    </p>
+                  )}
                 </div>
                 <span
                   className={`px-2.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] ${STATUS_STYLE[p.status]}`}

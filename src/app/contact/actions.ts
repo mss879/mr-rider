@@ -17,7 +17,7 @@ export async function submitContact(
   const message = payload.message.trim().slice(0, 5000);
   const topic = payload.topic.trim().slice(0, 100) || "Something else";
 
-  if (!name || !message || !/^\S+@\S+\.\S+$/.test(email)) {
+  if (!name || !message || email.length > 254 || !/^\S+@\S+\.\S+$/.test(email)) {
     return { ok: false, error: "Invalid submission" };
   }
 

@@ -5,6 +5,7 @@ import { submitApplication } from "@/app/apply/actions";
 import {
   INTERESTS,
   REASONS,
+  REFERRAL_CODE_MAX,
   validateApplication,
   type ApplicationPayload,
 } from "@/lib/applications";
@@ -98,6 +99,7 @@ export default function ApplicationForm() {
       postalCode: get("postalCode"),
       country: get("country"),
       photoPath,
+      referralCode: get("referralCode"),
     };
 
     const next = validateApplication(payload);
@@ -209,6 +211,26 @@ export default function ApplicationForm() {
                   <option key={t}>{t}</option>
                 ))}
               </select>
+            </div>
+          </div>
+          <div className="grid gap-5 sm:grid-cols-2">
+            <div data-field="referralCode">
+              <label htmlFor="ap-referral" className={label}>
+                Referral code <span className="normal-case">(optional)</span>
+              </label>
+              <input
+                id="ap-referral"
+                name="referralCode"
+                autoComplete="off"
+                autoCapitalize="characters"
+                spellCheck={false}
+                maxLength={REFERRAL_CODE_MAX}
+                className={`${field} ${border(!!errors.referralCode)}`}
+                placeholder="From the member who referred you"
+              />
+              {errors.referralCode && (
+                <span className={errText}>{errors.referralCode}</span>
+              )}
             </div>
           </div>
         </div>

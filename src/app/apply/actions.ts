@@ -1,6 +1,7 @@
 "use server";
 
 import {
+  cleanReferralCode,
   validateApplication,
   type ApplicationPayload,
 } from "@/lib/applications";
@@ -34,6 +35,7 @@ export async function submitApplication(
     photoPath: /^[A-Za-z0-9._-]{1,120}$/.test(payload.photoPath.trim())
       ? payload.photoPath.trim()
       : "",
+    referralCode: cleanReferralCode(String(payload.referralCode ?? "")),
   };
 
   const errors = validateApplication(clean);
@@ -46,7 +48,7 @@ export async function submitApplication(
     return { ok: false, error: "Backend is not configured yet" };
   }
 
-  const { error } = await sb.from("membership_applications").insert({
+  const row = {
     name: clean.name,
     email: clean.email,
     phone: clean.phone,
@@ -60,7 +62,21 @@ export async function submitApplication(
     postal_code: clean.postalCode,
     country: clean.country,
     photo_path: clean.photoPath,
-  });
+    referral_code: clean.referralCode,
+  };
+
+  let { error } = await sb.from("membership_applications").insert(row);
+
+  /* Until migration 28 adds referral_code the insert is refused for naming
+     an unknown column. Rather than lose the application, send it without
+     the column and keep the code in the notes, where the admin still sees it. */
+  if (error && /referral_code/.test(error.message)) {
+    const { referral_code, ...rest } = row;
+    const message = referral_code
+      ? `${rest.message}${rest.message ? "\n\n" : ""}Referral code: ${referral_code}`.slice(0, 5000)
+      : rest.message;
+    ({ error } = await sb.from("membership_applications").insert({ ...rest, message }));
+  }
 
   if (error) {
     console.warn(`[db] membership_applications insert failed: ${error.message}`);

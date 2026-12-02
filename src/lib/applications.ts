@@ -59,7 +59,31 @@ export type ApplicationPayload = ApplicationAddress & {
   message: string;
   /** Object path in the applicant-photos bucket, or "" when none was added. */
   photoPath: string;
+  /** Optional code from the member who referred them (migration 28). */
+  referralCode: string;
 };
+
+/** Longest referral code accepted — the column check in migration 28 matches. */
+export const REFERRAL_CODE_MAX = 60;
+
+/* A referral code is whatever the member handed over: a code like MR-0142,
+   or simply their name. Letters in any script, numbers, spaces and a few
+   joining marks — nothing that could be read as markup or a control
+   character. */
+const REFERRAL_CODE_RE = /^[\p{L}\p{M}\p{N} ._@#/+'&-]*$/u;
+
+/** Trimmed, inner whitespace collapsed, capped. "" when none was given. */
+export function cleanReferralCode(value: string): string {
+  return value.replace(/\s+/g, " ").trim().slice(0, REFERRAL_CODE_MAX);
+}
+
+/** What is wrong with a referral code as typed, or null when it is fine
+    (an empty one is fine — the box is optional). /apply and account
+    sign-up both use it. */
+export function referralCodeError(value: string): string | null {
+  const code = cleanReferralCode(value);
+  return code && !REFERRAL_CODE_RE.test(code) ? "Use letters, numbers and spaces only" : null;
+}
 
 export const EMAIL_RE = /^\S+@\S+\.\S+$/;
 
@@ -79,12 +103,16 @@ export function validateApplication(
   if (!p.name.trim()) errors.name = "Name is required";
   if (!p.email.trim()) errors.email = "Email is required";
   else if (!EMAIL_RE.test(p.email.trim())) errors.email = "That email looks off";
+  else if (p.email.trim().length > 254) errors.email = "That email is too long";
 
   const phone = p.phone.trim();
   if (!phone) errors.phone = "Phone number is required";
   else if (phone.length < 5) errors.phone = "That number looks short";
 
   if (!p.reason.trim()) errors.reason = "Pick the one that fits best";
+
+  const referral = referralCodeError(p.referralCode ?? "");
+  if (referral) errors.referralCode = referral;
 
   if (!p.addressLine1.trim()) errors.addressLine1 = "Street address is required";
   if (!p.city.trim()) errors.city = "City is required";

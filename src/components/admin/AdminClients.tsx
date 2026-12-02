@@ -23,6 +23,8 @@ type ClientRow = {
      20). Optional so clients approved before it still render. */
   reason?: string;
   photo_path?: string;
+  /** Migration 28 — carried over from the application on approval. */
+  referral_code?: string;
 } & PostalAddress;
 
 const btn =
@@ -73,6 +75,7 @@ export default function AdminClients({ sb }: { sb: SupabaseClient }) {
         r.phone,
         r.interest,
         r.reason,
+        r.referral_code,
         r.address_line1,
         r.address_line2,
         r.city,
@@ -115,7 +118,7 @@ export default function AdminClients({ sb }: { sb: SupabaseClient }) {
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search name, email, phone, city, country…"
+          placeholder="Search name, email, phone, city, referral code…"
           className="w-full max-w-md border border-line bg-chalk px-3 py-2.5 text-sm transition-colors duration-200 ease-out placeholder:text-ink-soft/60 focus:border-ink sm:w-auto sm:flex-1"
         />
         {query && (
@@ -173,6 +176,14 @@ export default function AdminClients({ sb }: { sb: SupabaseClient }) {
                   {fmt(r.created_at)}
                   {r.application_id ? ` · application #${r.application_id}` : ""}
                 </p>
+                {r.referral_code && (
+                  <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.14em]">
+                    Referral code{" "}
+                    <span className="border border-ink px-1.5 py-0.5 font-semibold normal-case tracking-[0.06em]">
+                      {r.referral_code}
+                    </span>
+                  </p>
+                )}
                 {hasAddress(r) && (
                   <div className="mt-2 border-l-2 border-line pl-3 text-ink-soft">
                     <AddressBlock address={r} />

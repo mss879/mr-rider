@@ -20,6 +20,15 @@ import type { InquiryMessageRow, InquiryRow } from "@/lib/inquiries";
 
 const FRESH_WINDOW_MS = 5 * 60 * 1000;
 
+/* The rider's own sign-up name goes into an email the club sends from its
+   own domain, so only something that reads as a name is used — letters,
+   spaces and the odd apostrophe or hyphen, at most 40 characters. Anything
+   else (a URL, a sentence) and the greeting falls back to "there". */
+function greetingName(name: string | null | undefined): string {
+  const n = (name ?? "").trim();
+  return /^[\p{L}\p{M}][\p{L}\p{M} .'-]{0,39}$/u.test(n) ? n : "there";
+}
+
 function bearer(request: Request): string | null {
   const header = request.headers.get("authorization") ?? "";
   const [scheme, token] = header.split(" ");
@@ -179,11 +188,21 @@ export async function POST(request: Request) {
      Deliberately after the club's alert and deliberately not awaited into the
      response contract: the acknowledgement is a courtesy, and failing to send
      it must never look like the inquiry itself failed. */
-  if (fromMember && inquiry.message_count <= 1) {
+  /* Claimed in the database (claim_inquiry_ack, migration 28): once per
+     thread, only by the rider who opened it, only in its first ten minutes.
+     message_count used to decide this, and a rider could forge it. If the
+     claim cannot be made — say, before migration 28 runs — no
+     acknowledgement goes out: it is a courtesy, never worth a spam path. */
+  const ackClaimed = fromMember
+    ? (await sb.rpc("claim_inquiry_ack", { p_inquiry: inquiry.id })).data === true
+    : false;
+
+  if (ackClaimed) {
     const c = copyFor(language);
+    const greetName = greetingName(inquiry.member_name);
     const riderLink = base ? `${base}/inquiries` : "";
     const ackText = [
-      c.ackGreeting(inquiry.member_name || "there"),
+      c.ackGreeting(greetName),
       "",
       c.ackBody,
       "",
@@ -200,7 +219,7 @@ export async function POST(request: Request) {
         <p style="letter-spacing:.18em;text-transform:uppercase;font-size:11px;color:#5a5f6b;margin:0 0 12px">
           MR.RIDER
         </p>
-        <p style="margin:0 0 16px">${escapeHtml(c.ackGreeting(inquiry.member_name || "there"))}</p>
+        <p style="margin:0 0 16px">${escapeHtml(c.ackGreeting(greetName))}</p>
         <p style="margin:0 0 16px">${escapeHtml(c.ackBody)}</p>
         <p style="margin:0 0 20px;padding:12px 16px;border-left:3px solid #16181d;background:#f6f5f2">${escapeHtml(c.ackAsk)}</p>
         ${

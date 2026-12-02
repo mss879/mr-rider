@@ -20,6 +20,8 @@ type AppRow = {
   reason?: string;
   message: string;
   photo_path?: string;
+  /** Migration 28 — the code from the member who referred them, or "". */
+  referral_code?: string;
   status: "new" | "approved" | "rejected";
   created_at: string;
 } & PostalAddress;
@@ -173,6 +175,20 @@ export default function AdminApplications({
                     <span className="mt-0.5 inline-block bg-ink px-2 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-chalk">
                       {r.interest || "—"}
                     </span>
+                  </dd>
+                </div>
+                <div>
+                  <dt className="font-mono text-[9px] uppercase tracking-[0.22em] text-ink-soft">
+                    Referral code
+                  </dt>
+                  <dd className="text-sm">
+                    {r.referral_code ? (
+                      <span className="mt-0.5 inline-block border border-ink px-2 py-1 font-mono text-[11px] font-semibold tracking-[0.08em]">
+                        {r.referral_code}
+                      </span>
+                    ) : (
+                      <span className="text-ink-soft">None given</span>
+                    )}
                   </dd>
                 </div>
                 <div>
