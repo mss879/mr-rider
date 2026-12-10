@@ -38,6 +38,7 @@ Run them **in numeric order** in the Supabase dashboard → **SQL Editor**
 | 26 | `26_brands_managed_in_admin.sql` | Brands are managed from /admin → Brands: `brands.categories` (aisles), five names corrected, admin write policies | 08, 12 |
 | 27 | `27_categories_managed_in_admin.sql` | Categories are managed from /admin → Categories: `categories.in_menu` (hide from the menu), `categories.types` (product types of admin-made categories, synced into `subcategories`), menu position, delete guard for the original fifteen | 08, 09, 12, 26 |
 | 28 | `28_referral_codes.sql` | Optional referral code on /apply and account sign-up (`membership_applications`, `clients`, `profiles`), carried to clients on approval; security hardening: no admin-by-email at sign-up, insert guards and length limits on applications, contact messages and inquiries, once-per-thread acknowledgement claim, tighter storage policies, function grants | 06, 08, 11, 13, 14, 20, 27 |
+| 29 | `29_launch_countdown.sql` | Launch countdown: one-row `site_settings` (`launch_gate`, `launch_at`, `launch_message`) edited from /admin → Launch; public pages show the countdown until `launch_at`, then the site opens by itself. Starts at 17 Dec 2026, 08:20 Sri Lanka time | 08 |
 
 Every file is idempotent (`if not exists` / `on conflict do nothing`), so
 re-running one is safe on its own. Two ordering caveats:

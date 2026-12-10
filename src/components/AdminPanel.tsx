@@ -10,6 +10,7 @@ import AdminCategories from "@/components/admin/AdminCategories";
 import AdminClients from "@/components/admin/AdminClients";
 import AdminCoaching from "@/components/admin/AdminCoaching";
 import AdminInquiries from "@/components/admin/AdminInquiries";
+import AdminLaunch from "@/components/admin/AdminLaunch";
 import AdminProducts from "@/components/admin/AdminProducts";
 import { hasUnread, type InquiryReadState } from "@/lib/inquiries";
 import { getSupabaseBrowser } from "@/lib/supabaseBrowser";
@@ -24,7 +25,8 @@ type Tab =
   | "categories"
   | "coaching"
   | "auction"
-  | "accounts";
+  | "accounts"
+  | "launch";
 
 const TABS: { id: Tab; label: string }[] = [
   { id: "inquiries", label: "Inquiry Inbox" },
@@ -37,6 +39,7 @@ const TABS: { id: Tab; label: string }[] = [
   { id: "coaching", label: "Coaching" },
   { id: "auction", label: "Auction" },
   { id: "accounts", label: "Accounts" },
+  { id: "launch", label: "Launch" },
 ];
 
 type ProfileRow = {
@@ -381,6 +384,7 @@ export default function AdminPanel() {
         <AdminApplications sb={sb} onChanged={loadData} />
       )}
       {tab === "clients" && <AdminClients sb={sb} />}
+      {tab === "launch" && <AdminLaunch sb={sb} session={session} />}
 
       {tab === "accounts" && (
       <section className="mb-14">
