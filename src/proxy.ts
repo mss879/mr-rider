@@ -10,10 +10,12 @@ import { renderLaunchPage } from "@/lib/launchPage";
    pass straight through: the site opens by itself, with nothing to switch
    or redeploy.
 
-   The countdown is served as 503 Service Unavailable with Retry-After:
-   the standard way to tell Google "closed for now, come back then". It
-   keeps the countdown out of the index and does not count against the
-   pages once they open.
+   The countdown is served as 200 with noindex, not 503. WhatsApp,
+   Facebook, iMessage and the other link unfurlers drop the preview card
+   for any non-2xx answer, and sharing mr-rider.lk before launch is the
+   whole point of the countdown. noindex (header and meta) keeps the
+   countdown itself out of Google; once the site opens the real pages
+   carry no noindex and are crawled as normal.
 
    Left out by the matcher, so they always work:
      /admin                the club signs in and runs the countdown here
@@ -22,6 +24,15 @@ import { renderLaunchPage } from "@/lib/launchPage";
      robots.txt, sitemap.xml, manifest.webmanifest */
 
 export async function proxy(request: NextRequest) {
+  // /Admin, /ADMIN… typed by hand: send them to the real back office
+  // rather than the countdown.
+  const path = request.nextUrl.pathname;
+  if (/^\/admin(?:\/|$)/i.test(path) && !path.startsWith("/admin")) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/admin";
+    return NextResponse.redirect(url, 308);
+  }
+
   const settings = await readLaunchSettings();
   const now = Date.now();
   if (!isGateClosed(settings, now)) return NextResponse.next();
@@ -34,14 +45,11 @@ export async function proxy(request: NextRequest) {
     return res;
   }
 
-  const secondsLeft = Math.ceil((Date.parse(settings.launchAt) - now) / 1000);
   return new NextResponse(renderLaunchPage(settings, now), {
-    status: 503,
+    status: 200,
     headers: {
       "Content-Type": "text/html; charset=utf-8",
       "Cache-Control": "no-store, max-age=0",
-      // Capped at a day so crawlers keep checking back in the run-up.
-      "Retry-After": String(Math.min(Math.max(secondsLeft, 60), 86_400)),
       "X-Robots-Tag": "noindex",
     },
   });

@@ -1,13 +1,22 @@
-import { CLUB_EMAIL, SITE_LOGO, SITE_NAME, SITE_OG_IMAGE, SITE_URL, absolute } from "@/lib/site";
+import {
+  CLUB_EMAIL,
+  SITE_LOGO,
+  SITE_NAME,
+  SITE_OG_IMAGE,
+  SITE_OG_SIZE,
+  SITE_URL,
+  absolute,
+} from "@/lib/site";
 import { LAUNCH_TZ_LABEL, formatLankaTime, type LaunchSettings } from "@/lib/launch";
 
 /* The countdown page the proxy answers with while the site is closed.
 
    A complete, self-contained HTML document rather than a Next page: it
    must not render the site's header, footer or menu (those link into the
-   closed floor), it is served with a 503 so search engines treat the
-   closure as temporary instead of indexing the countdown, and it must
-   stay cheap — it is the one page every visitor sees until launch.
+   closed floor), it carries its own share card (og:image) because the
+   link people pass around before launch lands here, and it must stay
+   cheap — it is the one page every visitor sees until launch. Marked
+   noindex so the countdown itself never enters Google.
 
    Fonts come from /public (the site's CSP allows no outside font host).
    Tick and reload logic is inline; at zero, or as soon as the admin opens
@@ -44,8 +53,16 @@ export function renderLaunchPage(s: LaunchSettings, now = Date.now()): string {
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(description)}">
 <meta property="og:image" content="${esc(absolute(SITE_OG_IMAGE))}">
+<meta property="og:image:secure_url" content="${esc(absolute(SITE_OG_IMAGE))}">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="${SITE_OG_SIZE.width}">
+<meta property="og:image:height" content="${SITE_OG_SIZE.height}">
+<meta property="og:image:alt" content="${SITE_NAME} — ride fast, buy smart, join the club">
 <meta property="og:locale" content="en_LK">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${esc(title)}">
+<meta name="twitter:description" content="${esc(description)}">
+<meta name="twitter:image" content="${esc(absolute(SITE_OG_IMAGE))}">
 <style>
 @font-face{font-family:"Barlow Condensed";font-style:italic;font-weight:800;font-display:swap;src:url(/fonts/barlow-condensed-800-italic.woff2) format("woff2")}
 *{box-sizing:border-box;margin:0;padding:0}
