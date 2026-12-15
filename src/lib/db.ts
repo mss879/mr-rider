@@ -24,6 +24,14 @@ import {
   type CategoryRow,
   type TaxonomyRows,
 } from "@/lib/taxonomy";
+import {
+  LISTINGS_PAGE,
+  LISTING_CARD_COLUMNS,
+  LISTING_COLUMNS,
+  isListingId,
+  type ListingCardData,
+  type PublicListing,
+} from "@/lib/listings";
 
 /* ---------- row shapes (snake_case, as created by the migrations) ---------- */
 
@@ -330,6 +338,50 @@ export const getDailyProducts = async () => {
     CARD_COLUMNS,
   );
 };
+
+/** MEMBER LISTINGS — the riders' own items on /daily-listings (migration 30).
+    Newest first, one page; the browser asks for the rest, and `more` says
+    whether there is one. Empty, not mock data, until the migration runs:
+    invented people selling invented bikes is worse than an empty shelf. */
+export async function getMemberListings(): Promise<{ items: ListingCardData[]; more: boolean }> {
+  const none = { items: [], more: false };
+  const sb = getSupabase();
+  if (!sb) return none;
+  const { data, error } = await sb
+    .from("member_listings")
+    .select(LISTING_CARD_COLUMNS)
+    .eq("status", "published")
+    .order("published_at", { ascending: false })
+    .order("id")
+    // One more than a page, so "Load more" only shows when there is more.
+    .range(0, LISTINGS_PAGE);
+  if (error) {
+    console.warn(`[db] member_listings: ${error.message} (run migration 30)`);
+    return none;
+  }
+  const rows = data as unknown as ListingCardData[];
+  return { items: rows.slice(0, LISTINGS_PAGE), more: rows.length > LISTINGS_PAGE };
+}
+
+/** One published (or sold) member listing. Null when there is none, so the
+    page can 404. */
+export async function getMemberListing(id: string): Promise<PublicListing | null> {
+  const sb = getSupabase();
+  if (!sb || !isListingId(id)) return null;
+  await loadTaxonomy();
+  const { data, error } = await sb
+    .from("member_listings")
+    .select(LISTING_COLUMNS)
+    .eq("id", id)
+    .in("status", ["published", "sold"])
+    .maybeSingle();
+  if (error) {
+    // Thrown, not "not found": a database hiccup must not be cached as a
+    // 404 for an item that is still for sale.
+    throw new Error(`member_listings ${id}: ${error.message}`);
+  }
+  return data as unknown as PublicListing | null;
+}
 
 /** CLEARANCE MARKET — /clearance (view from migration 05) */
 export const getClearanceProducts = async () => {

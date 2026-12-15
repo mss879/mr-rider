@@ -96,7 +96,10 @@ read by the app and must never reach the hosting environment.
 |-------|-----------|
 | `/` | Home — the pitch to a visitor who hasn't joined yet: hero, why riders join, what a membership contains, category index, featured stock, today's drop, coaching, auction + clearance, why there are no prices, the floor in numbers, how you get in, FAQ and the ask. Sections live in [`src/components/home/`](src/components/home) |
 | `/shop` | The whole catalog in one place: 11 categories with search, brand and condition filters plus sorting |
-| `/daily-listings` | Today's and yesterday's drops (09:00 daily) |
+| `/daily-listings` | Riders' own items for sale, then today's and yesterday's drops (09:00 daily) |
+| `/daily-listings/[id]` | One rider's item: photos, price, seller. The number needs a sign-in |
+| `/sell` | Sell an item: the form riders send to the club (`?edit=<id>` to change one) |
+| `/my-listings` | A rider's own items and where each one stands |
 | `/coaching` | Training programs + the international coaching pool |
 | `/auction` | Live lots with current bids and countdowns |
 | `/clearance` | MR.Rider Clearance Market — end-of-line stock |
@@ -134,7 +137,7 @@ photo and answer questions about fit, condition and availability.
 2. Hitting **Request inquiry** opens a thread on that product — a snapshot of
    the product travels with it, so retiring stock never erases the
    conversation. Asking again about the same product reuses the open thread.
-3. The admin answers from `/admin` → **Inquiry Inbox**. Both sides can attach
+3. The admin answers from `/admin` → **Product Inquiries**. Both sides can attach
    images and PDFs (10MB each, five per message).
 4. Each new message emails the other side (see below). Threads are never
    deleted; the admin can close and reopen them.
@@ -201,10 +204,13 @@ deliberately separate: anyone can ask, members get the floor.
 `/admin` — sign in as the superadmin (`admin@mrrider.lk`, created in the
 Supabase dashboard). Tabs:
 
-- **Inquiry Inbox** — every product inquiry as a chat thread; reply with text, images or PDFs, close when it's done. The tab counts threads waiting on you
+- **Product Inquiries** — every product inquiry as a chat thread; reply with text, images or PDFs, close when it's done. The tab counts threads waiting on you
 - **Applications** — full review cards with every answer; approving creates the client profile
 - **Clients** — approved client profiles, suspend / reactivate
-- **Enquiries** — messages from the contact page
+- **Member Listings** — items riders want to sell (migration 30): check the
+  photos, the details and the proof it is genuine, then publish, ask for more or
+  decline. Also sets who may sell. Published items show under Daily Listings
+- **Contact Messages** — messages from the contact page
 - **Products** — add / edit / delete stock; drives Shop, Daily Listings and Clearance. Daily Listings is **opt-in** per product, stock is only asked for on new (not pre-owned) items, and `Running order` pins a product to a position — anything left blank falls in behind, newest first
 - **Clients** — searchable across name, email, phone, city and country
 - **Coaching** — training programs and the coaching pool

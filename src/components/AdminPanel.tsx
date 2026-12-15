@@ -11,36 +11,11 @@ import AdminClients from "@/components/admin/AdminClients";
 import AdminCoaching from "@/components/admin/AdminCoaching";
 import AdminInquiries from "@/components/admin/AdminInquiries";
 import AdminLaunch from "@/components/admin/AdminLaunch";
+import AdminListings from "@/components/admin/AdminListings";
+import AdminMenu, { tabFromUrl, type Tab } from "@/components/admin/AdminMenu";
 import AdminProducts from "@/components/admin/AdminProducts";
 import { hasUnread, type InquiryReadState } from "@/lib/inquiries";
 import { getSupabaseBrowser } from "@/lib/supabaseBrowser";
-
-type Tab =
-  | "inquiries"
-  | "applications"
-  | "clients"
-  | "enquiries"
-  | "products"
-  | "brands"
-  | "categories"
-  | "coaching"
-  | "auction"
-  | "accounts"
-  | "launch";
-
-const TABS: { id: Tab; label: string }[] = [
-  { id: "inquiries", label: "Inquiry Inbox" },
-  { id: "applications", label: "Applications" },
-  { id: "clients", label: "Clients" },
-  { id: "enquiries", label: "Enquiries" },
-  { id: "products", label: "Products" },
-  { id: "brands", label: "Brands" },
-  { id: "categories", label: "Categories" },
-  { id: "coaching", label: "Coaching" },
-  { id: "auction", label: "Auction" },
-  { id: "accounts", label: "Accounts" },
-  { id: "launch", label: "Launch" },
-];
 
 type ProfileRow = {
   id: string;
@@ -99,9 +74,9 @@ export default function AdminPanel() {
   const [messages, setMessages] = useState<MessageRow[]>([]);
   const [signingIn, setSigningIn] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // The inbox is where the daily work is now, so the panel opens on it.
-  const [tab, setTab] = useState<Tab>("inquiries");
+  const [tab, setTab] = useState<Tab>(tabFromUrl);
   const [appsNew, setAppsNew] = useState(0);
+  const [listingsNew, setListingsNew] = useState(0);
   const [inquiriesNew, setInquiriesNew] = useState(0);
 
   useEffect(() => {
@@ -161,6 +136,13 @@ export default function AdminPanel() {
       .select("id", { count: "exact", head: true })
       .eq("status", "new");
     if (!cntErr) setAppsNew(count ?? 0);
+
+    // Errors quietly until migration 30 runs; the tab itself says so.
+    const { count: waiting, error: listErr } = await sb
+      .from("member_listings")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "submitted");
+    if (!listErr) setListingsNew(waiting ?? 0);
 
     // "Unread" compares two columns, which PostgREST cannot filter on —
     // read the bookkeeping columns and count in JS.
@@ -324,6 +306,19 @@ export default function AdminPanel() {
     (p) => p.status === "pending" || p.status === "paid",
   ).length;
 
+  /** What is waiting for the admin, by tab. */
+  const waiting: Partial<Record<Tab, number>> = {
+    inquiries: inquiriesNew,
+    listings: listingsNew,
+    applications: appsNew,
+    accounts: pendingCount,
+  };
+
+  function openTab(next: Tab) {
+    setTab(next);
+    window.history.replaceState(null, "", `#${next}`);
+  }
+
   return (
     <div className="mx-auto max-w-7xl px-6 pb-20">
       <div className="mb-10 flex flex-wrap items-center justify-between gap-4 border-b border-line pb-5">
@@ -355,163 +350,149 @@ export default function AdminPanel() {
         </p>
       )}
 
-      <div className="mb-10 flex flex-wrap gap-2">
-        {TABS.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            onClick={() => setTab(t.id)}
-            className={`px-4 py-2.5 font-mono text-[11px] font-semibold uppercase tracking-[0.16em] transition-colors duration-200 ease-out ${
-              tab === t.id
-                ? "bg-ink text-chalk"
-                : "border border-line text-ink-soft hover:border-ink hover:text-ink"
-            }`}
-          >
-            {t.label}
-            {t.id === "inquiries" && inquiriesNew > 0 ? ` (${inquiriesNew})` : ""}
-            {t.id === "applications" && appsNew > 0 ? ` (${appsNew})` : ""}
-            {t.id === "accounts" && pendingCount > 0
-              ? ` (${pendingCount})`
-              : ""}
-          </button>
-        ))}
-      </div>
+      <div className="lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:items-start lg:gap-10">
+        <AdminMenu tab={tab} waiting={waiting} onPick={openTab} />
+        <div className="min-w-0">
+          {tab === "inquiries" && (
+            <AdminInquiries sb={sb} session={session} onChanged={loadData} />
+          )}
+          {tab === "applications" && (
+            <AdminApplications sb={sb} onChanged={loadData} />
+          )}
+          {tab === "listings" && (
+            <AdminListings sb={sb} session={session} onChanged={loadData} />
+          )}
+          {tab === "clients" && <AdminClients sb={sb} />}
+          {tab === "launch" && <AdminLaunch sb={sb} session={session} />}
 
-      {tab === "inquiries" && (
-        <AdminInquiries sb={sb} session={session} onChanged={loadData} />
-      )}
-      {tab === "applications" && (
-        <AdminApplications sb={sb} onChanged={loadData} />
-      )}
-      {tab === "clients" && <AdminClients sb={sb} />}
-      {tab === "launch" && <AdminLaunch sb={sb} session={session} />}
-
-      {tab === "accounts" && (
-      <section className="mb-14">
-        <h2 className="headline mb-2 text-3xl">Accounts.</h2>
-        <p className="mb-6 font-mono text-[11px] uppercase tracking-[0.18em] text-ink-soft">
-          {profiles.length} auth accounts · member logins arrive with the next
-          phase — applications are reviewed in the Applications tab
-        </p>
-        {applications.length === 0 ? (
-          <p className="border border-line bg-chalk px-6 py-12 text-center font-mono text-[11px] uppercase tracking-[0.16em] text-ink-soft">
-            No sign-ups yet — accounts appear here the moment someone registers
-          </p>
-        ) : (
-          <div className="border-t border-line">
-            {applications.map((p) => (
-              <div
-                key={p.id}
-                className="flex flex-wrap items-center gap-x-6 gap-y-3 border-b border-line py-4"
-              >
-                <div className="min-w-0 flex-1 basis-52">
-                  <p className="font-display text-lg font-bold uppercase leading-tight tracking-wide">
-                    {p.full_name || "Unnamed rider"}
-                    {p.is_admin && (
-                      <span className="ml-2 align-middle font-mono text-[9px] tracking-[0.14em] text-ink-soft">
-                        ADMIN
-                      </span>
-                    )}
-                  </p>
-                  <p className="truncate font-mono text-[10px] uppercase tracking-[0.14em] text-ink-soft">
-                    {p.email} · joined {fmtDate(p.created_at)}
-                    {p.rides ? ` · rides: ${p.rides}` : ""}
-                  </p>
-                  {p.referral_code && (
-                    <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.14em]">
-                      Referral code{" "}
-                      <span className="border border-ink px-1.5 py-0.5 font-semibold normal-case tracking-[0.06em]">
-                        {p.referral_code}
-                      </span>
-                    </p>
-                  )}
-                </div>
-                <span
-                  className={`px-2.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] ${STATUS_STYLE[p.status]}`}
-                >
-                  {p.status}
-                </span>
-                {!p.is_admin && (
-                  <div className="flex gap-2">
-                    {p.status !== "active" && (
-                      <button
-                        type="button"
-                        onClick={() => setStatus(p.id, "active")}
-                        className="bg-ink px-4 py-2 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-chalk transition-colors duration-200 ease-out hover:bg-ink-soft"
-                      >
-                        Approve
-                      </button>
-                    )}
-                    {p.status !== "rejected" && (
-                      <button
-                        type="button"
-                        onClick={() => setStatus(p.id, "rejected")}
-                        className="border border-ink px-4 py-2 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] transition-colors duration-200 ease-out hover:bg-ink hover:text-chalk"
-                      >
-                        Reject
-                      </button>
-                    )}
-                    {(p.status === "active" || p.status === "rejected") && (
-                      <button
-                        type="button"
-                        onClick={() => setStatus(p.id, "pending")}
-                        className="border border-line px-4 py-2 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-ink-soft transition-colors duration-200 ease-out hover:border-ink hover:text-ink"
-                      >
-                        Reset
-                      </button>
+          {tab === "accounts" && (
+          <section className="mb-14">
+            <h2 className="headline mb-2 text-3xl">Accounts.</h2>
+            <p className="mb-6 font-mono text-[11px] uppercase tracking-[0.18em] text-ink-soft">
+              {profiles.length} auth accounts · member logins arrive with the next
+              phase — applications are reviewed in the Applications tab
+            </p>
+            {applications.length === 0 ? (
+              <p className="border border-line bg-chalk px-6 py-12 text-center font-mono text-[11px] uppercase tracking-[0.16em] text-ink-soft">
+                No sign-ups yet — accounts appear here the moment someone registers
+              </p>
+            ) : (
+              <div className="border-t border-line">
+                {applications.map((p) => (
+                  <div
+                    key={p.id}
+                    className="flex flex-wrap items-center gap-x-6 gap-y-3 border-b border-line py-4"
+                  >
+                    <div className="min-w-0 flex-1 basis-52">
+                      <p className="font-display text-lg font-bold uppercase leading-tight tracking-wide">
+                        {p.full_name || "Unnamed rider"}
+                        {p.is_admin && (
+                          <span className="ml-2 align-middle font-mono text-[9px] tracking-[0.14em] text-ink-soft">
+                            ADMIN
+                          </span>
+                        )}
+                      </p>
+                      <p className="truncate font-mono text-[10px] uppercase tracking-[0.14em] text-ink-soft">
+                        {p.email} · joined {fmtDate(p.created_at)}
+                        {p.rides ? ` · rides: ${p.rides}` : ""}
+                      </p>
+                      {p.referral_code && (
+                        <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.14em]">
+                          Referral code{" "}
+                          <span className="border border-ink px-1.5 py-0.5 font-semibold normal-case tracking-[0.06em]">
+                            {p.referral_code}
+                          </span>
+                        </p>
+                      )}
+                    </div>
+                    <span
+                      className={`px-2.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] ${STATUS_STYLE[p.status]}`}
+                    >
+                      {p.status}
+                    </span>
+                    {!p.is_admin && (
+                      <div className="flex gap-2">
+                        {p.status !== "active" && (
+                          <button
+                            type="button"
+                            onClick={() => setStatus(p.id, "active")}
+                            className="bg-ink px-4 py-2 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-chalk transition-colors duration-200 ease-out hover:bg-ink-soft"
+                          >
+                            Approve
+                          </button>
+                        )}
+                        {p.status !== "rejected" && (
+                          <button
+                            type="button"
+                            onClick={() => setStatus(p.id, "rejected")}
+                            className="border border-ink px-4 py-2 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] transition-colors duration-200 ease-out hover:bg-ink hover:text-chalk"
+                          >
+                            Reject
+                          </button>
+                        )}
+                        {(p.status === "active" || p.status === "rejected") && (
+                          <button
+                            type="button"
+                            onClick={() => setStatus(p.id, "pending")}
+                            className="border border-line px-4 py-2 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-ink-soft transition-colors duration-200 ease-out hover:border-ink hover:text-ink"
+                          >
+                            Reset
+                          </button>
+                        )}
+                      </div>
                     )}
                   </div>
-                )}
+                ))}
               </div>
-            ))}
-          </div>
-        )}
-      </section>
-      )}
+            )}
+          </section>
+          )}
 
-      {tab === "enquiries" && (
-      <section>
-        <h2 className="headline mb-2 text-3xl">Enquiries.</h2>
-        <p className="mb-6 font-mono text-[11px] uppercase tracking-[0.18em] text-ink-soft">
-          Latest {messages.length} enquiries from the /contact page
-        </p>
-        {messages.length === 0 ? (
-          <p className="border border-line bg-chalk px-6 py-12 text-center font-mono text-[11px] uppercase tracking-[0.16em] text-ink-soft">
-            Inbox is empty
-          </p>
-        ) : (
-          <div className="grid gap-4 lg:grid-cols-2">
-            {messages.map((m) => (
-              <article key={m.id} className="border border-line bg-chalk p-5">
-                <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2">
-                  <span className="bg-ink px-2 py-1 font-mono text-[9px] font-semibold uppercase tracking-[0.14em] text-chalk">
-                    {m.topic}
-                  </span>
-                  <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-soft">
-                    {fmtDate(m.created_at)}
-                  </span>
-                </div>
-                <p className="font-display text-lg font-bold uppercase leading-tight tracking-wide">
-                  {m.name}
-                </p>
-                <p className="mb-3 font-mono text-[10px] uppercase tracking-[0.14em] text-ink-soft">
-                  {m.email}
-                </p>
-                <p className="text-sm leading-relaxed text-ink-soft">
-                  {m.message}
-                </p>
-              </article>
-            ))}
-          </div>
-        )}
-      </section>
-      )}
+          {tab === "enquiries" && (
+          <section>
+            <h2 className="headline mb-2 text-3xl">Contact messages.</h2>
+            <p className="mb-6 font-mono text-[11px] uppercase tracking-[0.18em] text-ink-soft">
+              Latest {messages.length} messages from the Contact page
+            </p>
+            {messages.length === 0 ? (
+              <p className="border border-line bg-chalk px-6 py-12 text-center font-mono text-[11px] uppercase tracking-[0.16em] text-ink-soft">
+                Inbox is empty
+              </p>
+            ) : (
+              <div className="grid gap-4 lg:grid-cols-2">
+                {messages.map((m) => (
+                  <article key={m.id} className="border border-line bg-chalk p-5">
+                    <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+                      <span className="bg-ink px-2 py-1 font-mono text-[9px] font-semibold uppercase tracking-[0.14em] text-chalk">
+                        {m.topic}
+                      </span>
+                      <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-soft">
+                        {fmtDate(m.created_at)}
+                      </span>
+                    </div>
+                    <p className="font-display text-lg font-bold uppercase leading-tight tracking-wide">
+                      {m.name}
+                    </p>
+                    <p className="mb-3 font-mono text-[10px] uppercase tracking-[0.14em] text-ink-soft">
+                      {m.email}
+                    </p>
+                    <p className="text-sm leading-relaxed text-ink-soft">
+                      {m.message}
+                    </p>
+                  </article>
+                ))}
+              </div>
+            )}
+          </section>
+          )}
 
-      {tab === "products" && <AdminProducts sb={sb} />}
-      {tab === "brands" && <AdminBrands sb={sb} />}
-      {tab === "categories" && <AdminCategories sb={sb} />}
-      {tab === "coaching" && <AdminCoaching sb={sb} />}
-      {tab === "auction" && <AdminAuction sb={sb} />}
+          {tab === "products" && <AdminProducts sb={sb} />}
+          {tab === "brands" && <AdminBrands sb={sb} />}
+          {tab === "categories" && <AdminCategories sb={sb} />}
+          {tab === "coaching" && <AdminCoaching sb={sb} />}
+          {tab === "auction" && <AdminAuction sb={sb} />}
+        </div>
+      </div>
     </div>
   );
 }

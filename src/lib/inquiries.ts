@@ -1,6 +1,6 @@
 /* Product inquiries — the floor carries no prices, so every product carries a
    REQUEST INQUIRY button instead. One thread per request, answered by the club
-   admin from /admin → Inquiry Inbox. Schema lives in
+   admin from /admin → Product Inquiries. Schema lives in
    supabase/migrations/14_product_inquiries.sql. */
 
 import type { SupabaseClient } from "@supabase/supabase-js";

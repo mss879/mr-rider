@@ -96,7 +96,7 @@ export default function AdminInquiries({
     <section className="mb-14">
       <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h2 className="headline text-3xl">Inquiry inbox.</h2>
+          <h2 className="headline text-3xl">Product inquiries.</h2>
           <p className="mt-1 font-mono text-[11px] uppercase tracking-[0.18em] text-ink-soft">
             {rows.length} threads · {needsReply} waiting on you
           </p>

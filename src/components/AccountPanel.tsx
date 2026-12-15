@@ -146,6 +146,18 @@ export default function AccountPanel({ next }: { next?: string }) {
               My inquiries
             </Link>
             <Link
+              href="/my-listings"
+              className="border border-ink px-5 py-3 font-mono text-[11px] font-semibold uppercase tracking-[0.18em] transition-colors duration-200 ease-out hover:bg-ink hover:text-chalk"
+            >
+              My listings
+            </Link>
+            <Link
+              href="/sell"
+              className="border border-ink px-5 py-3 font-mono text-[11px] font-semibold uppercase tracking-[0.18em] transition-colors duration-200 ease-out hover:bg-ink hover:text-chalk"
+            >
+              Sell an item
+            </Link>
+            <Link
               href="/shop"
               className="border border-ink px-5 py-3 font-mono text-[11px] font-semibold uppercase tracking-[0.18em] transition-colors duration-200 ease-out hover:bg-ink hover:text-chalk"
             >
@@ -166,7 +178,7 @@ export default function AccountPanel({ next }: { next?: string }) {
           </div>
         </div>
         <p className="mt-6 font-mono text-[10px] uppercase tracking-[0.14em] leading-relaxed text-ink-soft">
-          An account lets you send inquiries. Full membership — dues, approval,
+          An account lets you send inquiries and list items for sale. Full membership — dues, approval,
           auction bidding and coaching — is applied for separately at{" "}
           <Link href="/apply" className="text-ink underline decoration-ink underline-offset-4 hover:text-ink-soft">
             /apply

@@ -20,6 +20,7 @@ const CLUB_LINKS = [
   { href: "/about", label: "About the Club" },
   { href: "/account", label: "Rider Account" },
   { href: "/inquiries", label: "My Inquiries" },
+  { href: "/sell", label: "Sell an Item" },
 ];
 
 export default function SiteFooter() {

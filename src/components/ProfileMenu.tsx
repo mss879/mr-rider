@@ -110,6 +110,12 @@ export default function ProfileMenu({ session }: { session: Session }) {
           <Link href="/inquiries" role="menuitem" onClick={() => setOpen(false)} className={ITEM}>
             My inquiries
           </Link>
+          <Link href="/my-listings" role="menuitem" onClick={() => setOpen(false)} className={ITEM}>
+            My listings
+          </Link>
+          <Link href="/sell" role="menuitem" onClick={() => setOpen(false)} className={ITEM}>
+            Sell an item
+          </Link>
           <Link href="/account" role="menuitem" onClick={() => setOpen(false)} className={ITEM}>
             My account
           </Link>

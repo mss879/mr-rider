@@ -710,9 +710,13 @@ export default function SiteHeader({
               {[
                 ...utilityNav,
                 ...CLUB_NAV,
-                session
-                  ? { href: "/inquiries", label: "My inquiries" }
-                  : { href: "/account", label: "Sign in" },
+                { href: "/sell", label: "Sell an item" },
+                ...(session
+                  ? [
+                      { href: "/my-listings", label: "My listings" },
+                      { href: "/inquiries", label: "My inquiries" },
+                    ]
+                  : [{ href: "/account", label: "Sign in" }]),
               ].map((l) => (
                 <li key={l.href} className="border-b border-line-dark">
                   <Link

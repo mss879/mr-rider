@@ -37,6 +37,8 @@ export async function sendEmail(opts: {
   try {
     res = await fetch(RESEND_ENDPOINT, {
       method: "POST",
+      // A mail service that hangs must not hold the request open with it.
+      signal: AbortSignal.timeout(8000),
       headers: {
         authorization: `Bearer ${apiKey}`,
         "content-type": "application/json",

@@ -90,6 +90,7 @@ export default function AdminLaunch({
   }, [sb]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- loads its own data; state lands in the async callback
     load();
   }, [load]);
 

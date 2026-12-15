@@ -155,7 +155,7 @@ const fields: FieldDef[] = [
     max: MAX_PRODUCT_IMAGES,
   },
   // No price fields: the floor carries no pricing. Riders open an inquiry and
-  // the club quotes in the thread (Inquiry Inbox tab).
+  // the club quotes in the thread (Product Inquiries tab).
   {
     key: "condition",
     label: "Condition",

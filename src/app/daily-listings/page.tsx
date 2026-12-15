@@ -8,13 +8,15 @@ import InquiryNotice from "@/components/inquiry/InquiryNotice";
 import RequestInquiryButton from "@/components/inquiry/RequestInquiryButton";
 import { type Product } from "@/lib/data";
 import { brandName, categoryName, subcategoryName } from "@/lib/taxonomy";
-import { getDailyProducts } from "@/lib/db";
+import ListingsGrid from "@/components/listings/ListingsGrid";
+import { getDailyProducts, getMemberListings } from "@/lib/db";
 
 export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: "Daily Listings",
-  description: "Fresh stock lands every morning at 09:00. Members get first call.",
+  description:
+    "Bikes, parts and kit sold by our own riders, each one checked by the club, plus fresh stock every morning at 09:00.",
   alternates: { canonical: "/daily-listings" },
 };
 
@@ -66,7 +68,7 @@ function ListingRows({ items, dim = false }: { items: Product[]; dim?: boolean }
 }
 
 export default async function DailyListingsPage() {
-  const daily = await getDailyProducts();
+  const [daily, members] = await Promise.all([getDailyProducts(), getMemberListings()]);
   const todaysListings = daily.filter((p) => p.addedDaysAgo === 0);
   const yesterdaysListings = daily.filter((p) => p.addedDaysAgo === 1);
   const today = new Date()
@@ -83,8 +85,15 @@ export default async function DailyListingsPage() {
         image={IMAGERY.bench}
         eyebrow={`${today} · drop hits 09:00`}
         title="Daily listings."
-        blurb="What landed on the floor this morning — and what you missed yesterday. Members get first call before stock hits the shop grid."
-      />
+        blurb="Items our members are selling, each one checked by the club, and what landed on the floor this morning."
+      >
+        <Link
+          href="/sell"
+          className="w-fit bg-chalk px-5 py-3 font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-ink transition-colors duration-200 ease-out hover:bg-chalk/80"
+        >
+          Sell an item
+        </Link>
+      </PageHero>
       <Marquee
         items={[
           `${todaysListings.length} items landed today`,
@@ -92,6 +101,36 @@ export default async function DailyListingsPage() {
           "Members get first call",
         ]}
       />
+      <section className="mx-auto max-w-7xl px-6 pb-16 pt-14 md:pt-16">
+        <SectionHead
+          eyebrow="Sold by riders · verified by the club"
+          title="From our members."
+          link={{ href: "/sell", label: "Sell an item" }}
+        />
+        {members.items.length > 0 ? (
+          <ListingsGrid
+            // New items at the top mean a new first page, so start over.
+            key={members.items[0].id}
+            first={members.items}
+            more={members.more}
+          />
+        ) : (
+          <div className="border border-line bg-chalk px-6 py-14 text-center">
+            <p className="headline mb-3 text-3xl">Be the first to sell.</p>
+            <p className="mx-auto mb-7 max-w-lg text-sm leading-relaxed text-ink-soft">
+              List a bike, parts or kit. The club checks the condition and that it is genuine, then it goes live
+              here.
+            </p>
+            <Link
+              href="/sell"
+              className="inline-block bg-ink px-5 py-3 font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-chalk transition-colors duration-200 ease-out hover:bg-ink-soft"
+            >
+              Sell an item
+            </Link>
+          </div>
+        )}
+      </section>
+      {/* About the club's own stock, which has no prices. Members' items do. */}
       <InquiryNotice />
       <section className="mx-auto max-w-7xl px-6 py-14 md:py-16">
         <SectionHead
