@@ -40,6 +40,7 @@ Run them **in numeric order** in the Supabase dashboard → **SQL Editor**
 | 28 | `28_referral_codes.sql` | Optional referral code on /apply and account sign-up (`membership_applications`, `clients`, `profiles`), carried to clients on approval; security hardening: no admin-by-email at sign-up, insert guards and length limits on applications, contact messages and inquiries, once-per-thread acknowledgement claim, tighter storage policies, function grants | 06, 08, 11, 13, 14, 20, 27 |
 | 29 | `29_launch_countdown.sql` | Launch countdown: one-row `site_settings` (`launch_gate`, `launch_at`, `launch_message`) edited from /admin → Launch; public pages show the countdown until `launch_at`, then the site opens by itself. Starts at 17 Dec 2026, 08:20 Sri Lanka time | 08 |
 | 30 | `30_member_listings.sql` | Riders sell their own items: `member_listings` (public part), `member_listing_private` (phone, proof, the club's note), `member_listing_events` (history), `member_listing_contact_views`; written only through `submit_member_listing`, `close_my_listing`, `review_member_listing`, `listing_contact`, `claim_listing_event`; private `listing-uploads` and public `listing-photos` buckets; `site_settings.listings_access` (who may sell) | 07, 08, 12, 13, 29 |
+| 32 | `32_sale_percent.sql` | Percentage off on products (`products.sale_percent`, 1–99), shown as a badge; set from /admin → Products → Edit | 20, 25 |
 
 Every file is idempotent (`if not exists` / `on conflict do nothing`), so
 re-running one is safe on its own. Two ordering caveats:
@@ -138,8 +139,11 @@ server console.
   Removing an image deletes the file on **Save**; **Cancel** discards anything
   uploaded during that edit. Deleting a product deletes its files.
 - **Clearance / Sale**: set `clearance = true` on any product — it appears on
-  /clearance (and /sale). There are no prices, so no discount to sort by;
-  the rail is ordered newest first.
+  /clearance (and /sale). The rail is ordered newest first.
+- **Percentage off**: /admin → Products → Edit → "Sale: % off". Stored in
+  `products.sale_percent` and shown as a "20% OFF" badge on the card and the
+  product page. Separate from Clearance: tick both to list a discounted item
+  on /clearance. Still no prices; riders ask with Club Price as before.
 - **Inquiries**: threads live in `inquiries` / `inquiry_messages` and are
   answered from /admin → Product Inquiries. Attachments sit in the private
   `inquiry-files` bucket, keyed `<inquiry-id>/<uuid>.<ext>`. Nothing here is

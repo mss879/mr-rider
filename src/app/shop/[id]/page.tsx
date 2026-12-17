@@ -94,6 +94,9 @@ export default async function ProductPage({ params }: { params: Params }) {
                 <span className="border border-line px-2 py-1">
                   {p.condition === "pre-owned" ? "Pre-owned" : "New"}
                 </span>
+                {p.salePercent ? (
+                  <span className="bg-ink px-2 py-1 text-chalk">{p.salePercent}% off</span>
+                ) : null}
                 {p.clearance && <span className="bg-ink px-2 py-1 text-chalk">Clearance</span>}
                 <span className="border border-line px-2 py-1">
                   {p.stock > 0

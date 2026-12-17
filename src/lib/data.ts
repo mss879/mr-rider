@@ -43,6 +43,8 @@ export type Product = {
   sortPosition?: number;
   featured?: boolean;
   clearance?: boolean;
+  /** Percentage off, 1 to 99 (migration 32). undefined = not on sale. */
+  salePercent?: number;
 };
 
 export type Variant = { size: string; stock: number };
@@ -55,7 +57,7 @@ export const products: Product[] = [
   { id: "rbf-4",  name: "Trek Émonda SLR Frameset",       brand: "trek",       category: "framesets", subcategory: "framesets", condition: "new", stock: 4, addedDaysAgo: 11 },
   { id: "rbf-5",  name: "Canyon Ultimate CF SLX",         brand: "canyon",     category: "road-bikes", subcategory: "road-bikes", condition: "new", stock: 3, addedDaysAgo: 7 },
   { id: "rbf-6",  name: "BMC Teammachine SLR One",        brand: "bmc",        category: "road-bikes", subcategory: "road-bikes", condition: "new", stock: 1, addedDaysAgo: 15 },
-  { id: "rbf-7",  name: "Cannondale SuperSix EVO 3",      brand: "cannondale", category: "road-bikes", subcategory: "road-bikes", condition: "new", stock: 2, addedDaysAgo: 21, clearance: true },
+  { id: "rbf-7",  name: "Cannondale SuperSix EVO 3",      brand: "cannondale", category: "road-bikes", subcategory: "road-bikes", condition: "new", stock: 2, addedDaysAgo: 21, clearance: true, salePercent: 20 },
   { id: "rbf-8",  name: "Scott Addict RC 20",             brand: "scott",      category: "road-bikes", subcategory: "road-bikes", condition: "new", stock: 3, addedDaysAgo: 9 },
   { id: "rbf-9",  name: "Merida Reacto 6000",             brand: "merida",     category: "road-bikes", subcategory: "road-bikes", condition: "new", stock: 4, addedDaysAgo: 18 },
   { id: "rbf-10", name: "Cube Litening C:68X Frameset",   brand: "cube",       category: "framesets", subcategory: "framesets", condition: "new", stock: 3, addedDaysAgo: 5 },

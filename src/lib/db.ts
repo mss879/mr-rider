@@ -52,6 +52,8 @@ type ProductRow = {
   sort_position: number | null;
   featured: boolean;
   clearance: boolean;
+  /** Migration 32. Absent until it runs — see withoutMissingColumn. */
+  sale_percent?: number | null;
 };
 
 type CoachRow = {
@@ -124,6 +126,7 @@ const toProduct = (r: ProductRow): Product => ({
   sortPosition: r.sort_position ?? undefined,
   featured: r.featured,
   clearance: r.clearance,
+  salePercent: r.sale_percent ?? undefined,
 });
 
 const toCoach = (r: CoachRow): Coach => ({
@@ -234,7 +237,7 @@ async function fromTable<Row, T>(
    otherwise carry it to the browser and never render it. Ask for it per
    product with getProductDescription when a detail page needs it. */
 const CARD_COLUMNS =
-  "id,name,brand,category,subcategory,collections,images,variants,condition,stock,listed_at,sort_position,featured,clearance";
+  "id,name,brand,category,subcategory,collections,images,variants,condition,stock,listed_at,sort_position,featured,clearance,sale_percent";
 
 /* A column the code asks for but the database does not have yet — the gap
    between a deploy and the migration that goes with it. PostgREST names it

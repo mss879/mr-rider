@@ -76,7 +76,12 @@ export default function ProductCard({ p }: { p: Product }) {
         ) : (
           <Ph label={typeLabel} className="absolute inset-0" />
         )}
-        <span className="absolute left-0 top-3 flex gap-1">
+        <span className="absolute left-0 top-3 flex flex-wrap gap-1">
+          {p.salePercent ? (
+            <span className="bg-ink px-2 py-1 font-mono text-[10px] font-semibold tracking-[0.12em] text-chalk">
+              {p.salePercent}% OFF
+            </span>
+          ) : null}
           {p.addedDaysAgo <= 1 && (
             <span className="bg-ink px-2 py-1 font-mono text-[10px] font-semibold tracking-[0.12em] text-chalk">
               NEW

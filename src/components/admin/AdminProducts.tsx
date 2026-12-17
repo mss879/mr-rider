@@ -30,6 +30,26 @@ const sizesSummary = (r: RowData): string | null => {
   return `sizes ${list}`;
 };
 
+/* Last check before a product is saved. The database refuses a bad percentage
+   too (migration 32); this says so in words, before the round trip. */
+function checkProduct(payload: RowData): RowData | string {
+  // "20% OFF" typed in as a size showed riders a size called 20% OFF.
+  if (
+    Array.isArray(payload.variants) &&
+    (payload.variants as { size: string }[]).some((v) => v.size.includes("%"))
+  ) {
+    return "A discount is not a size. Remove it from Sizes and type the number in “Sale: % off”";
+  }
+  const off = payload.sale_percent;
+  if (off == null) return payload;
+  // Typing 0 is the natural way to say "no sale".
+  if (off === 0) return { ...payload, sale_percent: null };
+  if (!Number.isInteger(off) || Number(off) < 1 || Number(off) > 99) {
+    return "Sale: % off must be a whole number from 1 to 99, or blank for no sale";
+  }
+  return payload;
+}
+
 /* BE-01 — the products log carries 1,400+ rows, so it is searched, ordered and
    paged in Postgres rather than rendered whole. */
 
@@ -155,7 +175,8 @@ const fields: FieldDef[] = [
     max: MAX_PRODUCT_IMAGES,
   },
   // No price fields: the floor carries no pricing. Riders open an inquiry and
-  // the club quotes in the thread (Product Inquiries tab).
+  // the club quotes in the thread (Product Inquiries tab). A sale is a
+  // percentage only (sale_percent, below).
   {
     key: "condition",
     label: "Condition",
@@ -204,6 +225,14 @@ const fields: FieldDef[] = [
   },
   { key: "featured", label: "Featured on homepage", type: "checkbox" },
   { key: "clearance", label: "In the Clearance Market / Sale", type: "checkbox" },
+  {
+    key: "sale_percent",
+    label: "Sale: % off (leave blank for no sale)",
+    type: "number",
+    placeholder: "20",
+    hint:
+      "Just the number: 20 shows a “20% OFF” badge on the product. To list it on the Clearance page as well, tick the Clearance box.",
+  },
 ];
 
 export default function AdminProducts({ sb }: { sb: SupabaseClient }) {
@@ -217,6 +246,12 @@ export default function AdminProducts({ sb }: { sb: SupabaseClient }) {
       searchColumns={SEARCH_COLUMNS}
       sortOptions={SORTS}
       pageSize={PAGE_SIZE}
+      prepareSave={checkProduct}
+      friendlyError={(message) =>
+        /sale_percent/.test(message) && /schema cache|does not exist/i.test(message)
+          ? "The sale field is not in the database yet. Run migration 32 first, then save again."
+          : message
+      }
       newRow={() => ({
         id: `p-${Date.now().toString(36)}`,
         brand: "",
@@ -252,6 +287,7 @@ export default function AdminProducts({ sb }: { sb: SupabaseClient }) {
           ...(r.daily_listing ? ["DAILY"] : []),
           ...(r.featured ? ["FEATURED"] : []),
           ...(r.clearance ? ["CLEARANCE"] : []),
+          ...(r.sale_percent ? [`${r.sale_percent}% OFF`] : []),
         ],
       })}
       quickActions={[
