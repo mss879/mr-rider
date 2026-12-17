@@ -3,7 +3,12 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import InquiryThread from "@/components/inquiry/InquiryThread";
-import { formatThreadTime, hasUnread, type InquiryRow } from "@/lib/inquiries";
+import {
+  formatThreadTime,
+  hasUnread,
+  type InquiryRole,
+  type InquiryRow,
+} from "@/lib/inquiries";
 import { productImageUrl } from "@/lib/images";
 import { getSupabaseBrowser } from "@/lib/supabaseBrowser";
 import { useSession } from "@/lib/useSession";
@@ -70,6 +75,13 @@ export default function MemberInbox() {
     );
   }
 
+  /* The club's admin can read every thread, so riders' threads show up here for
+     them too. On a thread that is not their own they are the club answering:
+     sent as "member", the database refuses it (migration 14, PART 5). This only
+     picks the side. Whether someone may post as admin is the database's call. */
+  const roleIn = (r: InquiryRow): InquiryRole =>
+    r.user_id === session.user.id ? "member" : "admin";
+
   /* Derived, not stored: the newest thread is open until one is picked, and
      a thread that disappears from the list cannot leave a dangling id. */
   const active = (activeId ? rows.find((r) => r.id === activeId) : null) ?? rows[0] ?? null;
@@ -109,7 +121,7 @@ export default function MemberInbox() {
             aria-label="Your inquiries"
           >
             {rows.map((r) => {
-              const unread = hasUnread(r, "member");
+              const unread = hasUnread(r, roleIn(r));
               const thumb = productImageUrl(r.product_image);
               return (
                 <li key={r.id}>
@@ -174,7 +186,7 @@ export default function MemberInbox() {
                 key={active.id}
                 sb={sb}
                 inquiry={active}
-                role="member"
+                role={roleIn(active)}
                 senderId={session.user.id}
                 accessToken={session.access_token}
                 onActivity={load}
