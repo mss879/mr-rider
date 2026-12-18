@@ -24,7 +24,7 @@ export default function InquiryNotice() {
           href={`/account?next=${encodeURIComponent(pathname)}`}
           className="whitespace-nowrap font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-ink underline decoration-ink decoration-2 underline-offset-4 hover:text-ink-soft"
         >
-          Create an account to inquire →
+          Request an account to inquire →
         </Link>
       </div>
     </div>

@@ -16,7 +16,7 @@ const QA = [
   },
   {
     q: "Do I need a membership to ask about a product?",
-    a: "No. A rider account — an email and a password — is enough to open an inquiry on anything on the floor. A rider account and a membership are deliberately separate things: anyone can ask, members get the floor.",
+    a: "No, but you need a rider account the club has approved. Request one with an email and a password; once the club approves it you can sign in and open an inquiry on anything on the floor. A rider account and a membership are separate things: approved riders can ask, members get the floor.",
   },
   {
     q: "Why is there no price on anything?",

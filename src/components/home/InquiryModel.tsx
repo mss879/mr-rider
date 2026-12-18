@@ -98,7 +98,7 @@ export default function InquiryModel() {
           </ol>
 
           <div data-reveal="fade">
-            <ArrowCta href="/account">Create a rider account</ArrowCta>
+            <ArrowCta href="/account">Request a rider account</ArrowCta>
           </div>
         </div>
 

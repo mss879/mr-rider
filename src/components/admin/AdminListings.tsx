@@ -225,9 +225,11 @@ export default function AdminListings({
 
 /* ---------- who may list ---------- */
 
+/* Only an approved account can sign in at all (migration 33), so the old
+   "anyone with an account" choice is the same thing as approved members and
+   is shown as that. */
 const ACCESS = [
-  { value: "members", label: "Approved members only" },
-  { value: "accounts", label: "Anyone with an account" },
+  { value: "members", label: "Approved members" },
   { value: "closed", label: "Nobody (closed for now)" },
 ];
 
@@ -242,7 +244,9 @@ function AccessSetting({ sb }: { sb: SupabaseClient }) {
       .eq("id", 1)
       .maybeSingle()
       .then(({ data }) => {
-        if (live && data) setValue((data as { listings_access: string }).listings_access);
+        if (!live || !data) return;
+        const saved = (data as { listings_access: string }).listings_access;
+        setValue(saved === "accounts" ? "members" : saved);
       });
     return () => {
       live = false;

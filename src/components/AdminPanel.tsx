@@ -52,6 +52,14 @@ const STATUS_STYLE: Record<ProfileRow["status"], string> = {
   rejected: "border border-line bg-paper-2 text-ink-soft line-through",
 };
 
+/** The status as the admin reads it. */
+const STATUS_LABEL: Record<ProfileRow["status"], string> = {
+  pending: "waiting",
+  paid: "paid, waiting",
+  active: "approved",
+  rejected: "rejected",
+};
+
 const label = "mb-1.5 block font-mono text-[10px] uppercase tracking-[0.22em] text-ink-soft";
 const field =
   "w-full border border-line bg-chalk px-3 py-3 text-sm transition-colors duration-200 ease-out placeholder:text-ink-soft/60";
@@ -206,6 +214,29 @@ export default function AdminPanel() {
       setProfiles(prev);
       setError(`Update failed: ${err.message}`);
     }
+  }
+
+  /** Deletes the account for good (migration 33, admin_remove_account). */
+  async function removeAccount(p: ProfileRow) {
+    if (!sb) return;
+    const who = p.full_name || p.email || "this account";
+    if (
+      !window.confirm(
+        `Remove ${who}? Their login, inquiries and listings are deleted and they are signed out. This cannot be undone.`,
+      )
+    )
+      return;
+    setError(null);
+    const { error: err } = await sb.rpc("admin_remove_account", { p_user: p.id });
+    if (err) {
+      setError(
+        /admin_remove_account/.test(err.message)
+          ? "Remove is not switched on yet. Run migration 33 in Supabase first."
+          : `Could not remove the account: ${err.message}`,
+      );
+      return;
+    }
+    setProfiles((ps) => ps.filter((x) => x.id !== p.id));
   }
 
   /* ---------- render ---------- */
@@ -382,12 +413,13 @@ export default function AdminPanel() {
           <section className="mb-14">
             <h2 className="headline mb-2 text-3xl">Accounts.</h2>
             <p className="mb-6 max-w-2xl text-sm leading-relaxed text-ink-soft">
-              Everyone who has signed up on the website ({profiles.length}). Approve an account to let that
-              person sell items. Each item still comes to you under Member Listings before it goes live.
+              Everyone who has asked for an account on the website ({profiles.length}). Nobody can sign in
+              until you approve their account here. Reject shuts an account out, Reset puts it back to
+              waiting, and Remove deletes it for good.
             </p>
             {applications.length === 0 ? (
               <p className="border border-line bg-chalk px-6 py-12 text-center font-mono text-[11px] uppercase tracking-[0.16em] text-ink-soft">
-                No sign-ups yet — accounts appear here the moment someone registers
+                No accounts yet — they appear here the moment someone asks for one
               </p>
             ) : (
               <div className="border-t border-line">
@@ -426,7 +458,7 @@ export default function AdminPanel() {
                     <span
                       className={`px-2.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] ${STATUS_STYLE[p.status]}`}
                     >
-                      {p.status}
+                      {STATUS_LABEL[p.status]}
                     </span>
                     {!p.is_admin && (
                       <div className="flex gap-2">
@@ -457,6 +489,13 @@ export default function AdminPanel() {
                             Reset
                           </button>
                         )}
+                        <button
+                          type="button"
+                          onClick={() => removeAccount(p)}
+                          className="border border-line px-4 py-2 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-ink-soft transition-colors duration-200 ease-out hover:border-ink hover:text-ink"
+                        >
+                          Remove
+                        </button>
                       </div>
                     )}
                   </div>

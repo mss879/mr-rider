@@ -8,14 +8,46 @@ import {
   cleanReferralCode,
   referralCodeError,
 } from "@/lib/applications";
+import { accountAccess } from "@/lib/accountAccess";
 import { getSupabaseBrowser } from "@/lib/supabaseBrowser";
 import { useSession } from "@/lib/useSession";
 
-/* Rider accounts. The club takes inquiries only from riders it can put a name
-   and a mailbox to, so this is the door to the inquiry system — separate from
-   the /apply membership process, which is about dues and approval. */
+/* Rider accounts. Creating one only asks to come in: the club approves each
+   account in /admin → Accounts before it can sign in (migration 33). Until
+   then, and after a Reject or Remove, the sign-in is turned away here and the
+   database refuses the account on its own. */
 
 type Mode = "signin" | "signup";
+
+/** Why the visitor is looking at a notice instead of the form. */
+type Notice =
+  /** Just asked for an account. */
+  | "requested"
+  /** Asked, and the email address has to be confirmed first. */
+  | "confirm"
+  /** Tried to sign in before the club approved the account. */
+  | "pending"
+  /** The club rejected or removed the account. */
+  | "rejected";
+
+const NOTICES: Record<Notice, { title: string; text: string }> = {
+  requested: {
+    title: "Request sent.",
+    text: "The club reviews every new account. Once yours is approved you can sign in with the email and password you just chose.",
+  },
+  confirm: {
+    title: "Check your inbox.",
+    text: "Confirm your email address first. The club then reviews your account, and you can sign in once it is approved.",
+  },
+  pending: {
+    title: "Waiting for approval.",
+    text: "The club has not approved this account yet. You can sign in as soon as it does.",
+  },
+  rejected: {
+    title: "Not approved.",
+    text: "The club has not approved this account. Please contact the club if you think this is a mistake.",
+  },
+};
 
 /** A same-origin path, or the default. Anything else is discarded. */
 function safeNext(value: string | undefined): string {
@@ -42,7 +74,7 @@ export default function AccountPanel({ next }: { next?: string }) {
   const [mode, setMode] = useState<Mode>("signin");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [confirmSent, setConfirmSent] = useState(false);
+  const [outcome, setOutcome] = useState<Notice | null>(null);
 
   /* Only ever bounce back to a path on this site. A leading "//" or "/\"
      both parse as an absolute URL — the URL spec treats a backslash as a
@@ -81,27 +113,37 @@ export default function AccountPanel({ next }: { next?: string }) {
           data: { full_name: fullName, referral_code: cleanReferralCode(referralCode) },
         },
       });
-      setBusy(false);
       if (err) {
+        setBusy(false);
         setError(err.message);
         return;
       }
       // With email confirmation switched on there is no session yet.
-      if (!res.session) {
-        setConfirmSent(true);
+      if (!res.session || !res.user) {
+        setBusy(false);
+        setOutcome("confirm");
         return;
       }
-      router.push(target);
+      // A new account is never signed in: it waits for the club. Asking
+      // here signs it straight back out (the admin's own account aside).
+      const access = await accountAccess(sb, res.user.id);
+      setBusy(false);
+      if (access === "approved") router.push(target);
+      else setOutcome(access === "rejected" ? "rejected" : "requested");
       return;
     }
 
-    const { error: err } = await sb.auth.signInWithPassword({ email, password });
-    setBusy(false);
-    if (err) {
-      setError(err.message);
+    const { data: res, error: err } = await sb.auth.signInWithPassword({ email, password });
+    if (err || !res.user) {
+      setBusy(false);
+      setError(err?.message ?? "Could not sign in. Please try again.");
       return;
     }
-    router.push(target);
+    const access = await accountAccess(sb, res.user.id);
+    setBusy(false);
+    if (access === "approved") router.push(target);
+    else if (access === "unknown") setError("Could not check your account. Please try again.");
+    else setOutcome(access);
   }
 
   if (!sb) {
@@ -115,7 +157,7 @@ export default function AccountPanel({ next }: { next?: string }) {
     );
   }
 
-  if (!ready) {
+  if (!ready && !outcome) {
     return (
       <p className="px-6 py-24 text-center font-mono text-[11px] uppercase tracking-[0.2em] text-ink-soft">
         Checking session…
@@ -125,7 +167,7 @@ export default function AccountPanel({ next }: { next?: string }) {
 
   /* ---------- signed in ---------- */
 
-  if (session) {
+  if (session && !outcome) {
     const name =
       (session.user.user_metadata?.full_name as string | undefined)?.trim() || "";
     return (
@@ -178,8 +220,8 @@ export default function AccountPanel({ next }: { next?: string }) {
           </div>
         </div>
         <p className="mt-6 font-mono text-[10px] uppercase tracking-[0.14em] leading-relaxed text-ink-soft">
-          An account lets you send inquiries and list items for sale. Full membership — dues, approval,
-          auction bidding and coaching — is applied for separately at{" "}
+          The club has approved this account: you can send inquiries and list items for sale. Full
+          membership — dues, auction bidding and coaching — is applied for separately at{" "}
           <Link href="/apply" className="text-ink underline decoration-ink underline-offset-4 hover:text-ink-soft">
             /apply
           </Link>
@@ -189,19 +231,19 @@ export default function AccountPanel({ next }: { next?: string }) {
     );
   }
 
-  /* ---------- confirmation pending ---------- */
+  /* ---------- asked for an account, or turned away ---------- */
 
-  if (confirmSent) {
+  if (outcome) {
     return (
       <div className="mx-auto w-full max-w-md px-6 py-20 text-center">
-        <p className="headline mb-3 text-4xl">Check your inbox.</p>
-        <p className="mb-8 font-mono text-xs uppercase tracking-[0.16em] text-ink-soft">
-          Confirm your email address, then sign in and start an inquiry
+        <p className="headline mb-3 text-4xl">{NOTICES[outcome].title}</p>
+        <p role="status" className="mb-8 text-sm leading-relaxed text-ink-soft">
+          {NOTICES[outcome].text}
         </p>
         <button
           type="button"
           onClick={() => {
-            setConfirmSent(false);
+            setOutcome(null);
             setMode("signin");
           }}
           className="bg-ink px-5 py-3 font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-chalk transition-colors duration-200 ease-out hover:bg-ink-soft"
@@ -220,7 +262,7 @@ export default function AccountPanel({ next }: { next?: string }) {
         {(
           [
             ["signin", "Sign in"],
-            ["signup", "Create account"],
+            ["signup", "Request account"],
           ] as const
         ).map(([value, text]) => (
           <button
@@ -319,13 +361,13 @@ export default function AccountPanel({ next }: { next?: string }) {
           {busy
             ? "Working…"
             : mode === "signup"
-              ? "Create my account"
+              ? "Request my account"
               : "Sign in"}
         </button>
         <p className="font-mono text-[10px] uppercase tracking-[0.14em] leading-relaxed text-ink-soft">
           {mode === "signup"
-            ? "An account is all you need to ask about a product. Membership dues and approval are a separate step at /apply."
-            : "New here? Create an account — it takes a minute and unlocks inquiries on every product."}
+            ? "The club approves every account before it can sign in. You will be able to sign in once yours is approved."
+            : "New here? Request an account. The club approves each one before it can sign in."}
         </p>
       </form>
     </div>

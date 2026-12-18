@@ -69,7 +69,7 @@ export default function MemberInbox() {
           href="/account?next=%2Finquiries"
           className="bg-ink px-5 py-3 font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-chalk transition-colors duration-200 ease-out hover:bg-ink-soft"
         >
-          Sign in / create an account
+          Sign in / request an account
         </Link>
       </div>
     );

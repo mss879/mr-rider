@@ -5,7 +5,7 @@ import PageHero from "@/components/PageHero";
 export const metadata: Metadata = {
   title: "Account",
   description:
-    "Create a rider account to ask about anything on the floor — the club answers in your inquiry inbox.",
+    "Request a rider account. Once the club approves it, ask about anything on the floor — the club answers in your inquiry inbox.",
   /* A robots.txt disallow is a request not to CRAWL, and a page that is
      never crawled can still be indexed from an inbound link — with no
      description, because the crawler was not allowed to read one. This is
@@ -28,7 +28,7 @@ export default async function AccountPage({
       <PageHero
         eyebrow="Rider account"
         title="Ask the club."
-        blurb="There are no prices on the floor. Create an account and request an inquiry on any product — the club replies in a thread you can come back to."
+        blurb="There are no prices on the floor. Request an account, and once the club approves it, ask about any product — the club replies in a thread you can come back to."
       />
       <AccountPanel next={next} />
     </>

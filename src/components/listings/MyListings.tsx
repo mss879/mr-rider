@@ -122,7 +122,7 @@ export default function MyListings() {
         <p className="headline mb-3 text-4xl">Sign in first.</p>
         <p className="mb-8 text-sm leading-relaxed text-ink-soft">Your listings live with your rider account.</p>
         <Link href="/account?next=%2Fmy-listings" className={`${btnDark} inline-block`}>
-          Sign in / create an account
+          Sign in / request an account
         </Link>
       </div>
     );

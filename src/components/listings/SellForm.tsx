@@ -206,7 +206,7 @@ export default function SellForm() {
         title="Sign in first."
         text="Approved members can list items here. Sign in to your rider account to start."
         href={`/account?next=${encodeURIComponent(back)}`}
-        cta="Sign in / create an account"
+        cta="Sign in / request an account"
       />
     );
   }

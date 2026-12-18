@@ -106,8 +106,8 @@ export default function SiteFooter() {
           </p>
           <p className="mb-4 text-sm leading-relaxed text-chalk/60">
             Sign up, pay your dues, get approved by the club. Applications
-            reviewed weekly. No prices on the floor — create a rider account
-            and ask us about anything.
+            reviewed weekly. No prices on the floor — request a rider account
+            and, once approved, ask us about anything.
           </p>
           <Link
             href="/apply"

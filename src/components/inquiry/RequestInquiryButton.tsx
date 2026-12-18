@@ -224,16 +224,16 @@ export default function RequestInquiryButton({
               <div>
                 <p className="headline mb-3 text-3xl">Riders only.</p>
                 <p className="mb-6 text-sm leading-relaxed text-ink-soft">
-                  Inquiries come from riders with an account, so the club knows
-                  who it is talking to and your thread is waiting for you next
-                  time you sign in.
+                  Inquiries come from riders the club has approved, so the
+                  club knows who it is talking to. Request an account, and sign
+                  in once the club approves it.
                 </p>
                 <div className="flex flex-wrap gap-3">
                   <Link
                     href={`/account?next=${encodeURIComponent(pathname)}`}
                     className="bg-ink px-5 py-3 font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-chalk transition-colors duration-200 ease-out hover:bg-ink-soft"
                   >
-                    Create an account
+                    Request an account
                   </Link>
                   <Link
                     href={`/account?next=${encodeURIComponent(pathname)}`}

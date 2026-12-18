@@ -42,6 +42,7 @@ Run them **in numeric order** in the Supabase dashboard → **SQL Editor**
 | 30 | `30_member_listings.sql` | Riders sell their own items: `member_listings` (public part), `member_listing_private` (phone, proof, the club's note), `member_listing_events` (history), `member_listing_contact_views`; written only through `submit_member_listing`, `close_my_listing`, `review_member_listing`, `listing_contact`, `claim_listing_event`; private `listing-uploads` and public `listing-photos` buckets; `site_settings.listings_access` (who may sell) | 07, 08, 12, 13, 29 |
 | 31 | `31_approved_members_sell.sql` | Only accounts the club approved may sell (`listings_access` = `members`, now the default). The club can change it in /admin → Member Listings | 30 |
 | 32 | `32_sale_percent.sql` | Percentage off on products (`products.sale_percent`, 1–99), shown as a badge; set from /admin → Products → Edit | 20, 25 |
+| 33 | `33_account_approval_gate.sql` | Nobody in without the club's approval: `is_approved()`; inquiries, messages, private files, listing changes and sellers' numbers refuse an account until the club approves it in /admin → Accounts; `admin_remove_account()` deletes an account for good. Includes what 31 does | 07, 08, 14, 30 |
 
 Every file is idempotent (`if not exists` / `on conflict do nothing`), so
 re-running one is safe on its own. Two ordering caveats:
