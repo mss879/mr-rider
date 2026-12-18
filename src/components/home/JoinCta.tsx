@@ -72,7 +72,7 @@ export default function JoinCta({ productCount }: { productCount: number }) {
             href="/account"
             className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-chalk underline decoration-chalk/60 decoration-2 underline-offset-4 transition-colors duration-200 ease-out hover:text-chalk/80"
           >
-            Or just open an inquiry first →
+            Or request a rider account first →
           </Link>
         </div>
       </div>

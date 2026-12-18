@@ -225,19 +225,15 @@ export default function RequestInquiryButton({
                 <p className="headline mb-3 text-3xl">Riders only.</p>
                 <p className="mb-6 text-sm leading-relaxed text-ink-soft">
                   Inquiries come from riders the club has approved, so the
-                  club knows who it is talking to. Request an account, and sign
-                  in once the club approves it.
+                  club knows who it is talking to. Sign in to ask about this
+                  product.
                 </p>
+                {/* Sign in only, at the club's request. Asking for an account
+                    is on the sign-in page, and the club approves each one. */}
                 <div className="flex flex-wrap gap-3">
                   <Link
                     href={`/account?next=${encodeURIComponent(pathname)}`}
                     className="bg-ink px-5 py-3 font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-chalk transition-colors duration-200 ease-out hover:bg-ink-soft"
-                  >
-                    Request an account
-                  </Link>
-                  <Link
-                    href={`/account?next=${encodeURIComponent(pathname)}`}
-                    className="border border-ink px-5 py-3 font-mono text-[11px] font-semibold uppercase tracking-[0.18em] transition-colors duration-200 ease-out hover:bg-ink hover:text-chalk"
                   >
                     Sign in
                   </Link>
