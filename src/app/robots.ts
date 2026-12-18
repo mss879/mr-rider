@@ -13,7 +13,8 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: "*",
         allow: "/",
-        disallow: ["/admin", "/account", "/inquiries", "/my-listings", "/api/"],
+        // /shop/ is the product pages (members only); the /shop grid itself stays open.
+        disallow: ["/admin", "/account", "/inquiries", "/my-listings", "/api/", "/shop/"],
       },
     ],
     sitemap: absolute("/sitemap.xml"),

@@ -12,7 +12,7 @@ import SectionHead from "@/components/SectionHead";
 const QA = [
   {
     q: "Can I look around before I join?",
-    a: "Yes. The whole shop floor, the auction and the coaching pool are open to read without an account. The door is only there for bidding, coaching bookings and first call on the morning drop.",
+    a: "Yes. You can walk the shop floor, the auction and the coaching pool without an account. Opening a product and asking for the club price need a rider account the club has approved, and bidding, coaching bookings and first call on the morning drop are for members.",
   },
   {
     q: "Do I need a membership to ask about a product?",

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import InquiryComposer from "@/components/inquiry/InquiryComposer";
@@ -22,8 +22,9 @@ import {
    floor has no tags, and "club price" says what the rider actually gets out of
    pressing it, where "request inquiry" only described the paperwork.
 
-   Signed-out riders are sent to /account first — the club only takes inquiries
-   from people with an account. */
+   Only a rider signed in to an account the club has approved can ask. Anyone
+   else goes straight to /account to ask for an account first, and comes back
+   to this product once they are approved and signed in. */
 
 export type InquiryProduct = {
   id: string;
@@ -37,7 +38,7 @@ export type InquiryProduct = {
   size?: string;
 };
 
-type Phase = "closed" | "signin" | "compose" | "sent";
+type Phase = "closed" | "compose" | "sent";
 
 export default function RequestInquiryButton({
   product,
@@ -49,7 +50,7 @@ export default function RequestInquiryButton({
 }) {
   const sb = getSupabaseBrowser();
   const { session, ready } = useSession();
-  const pathname = usePathname();
+  const router = useRouter();
   const [phase, setPhase] = useState<Phase>("closed");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -158,7 +159,13 @@ export default function RequestInquiryButton({
       <button
         type="button"
         disabled={!ready}
-        onClick={() => setPhase(session ? "compose" : "signin")}
+        onClick={() => {
+          if (session) setPhase("compose");
+          else {
+            const back = `/shop/${encodeURIComponent(product.id)}`;
+            router.push(`/account?mode=signup&next=${encodeURIComponent(back)}`);
+          }
+        }}
         className={trigger}
       >
         Club price
@@ -219,27 +226,6 @@ export default function RequestInquiryButton({
                 ✕
               </button>
             </div>
-
-            {phase === "signin" && (
-              <div>
-                <p className="headline mb-3 text-3xl">Riders only.</p>
-                <p className="mb-6 text-sm leading-relaxed text-ink-soft">
-                  Inquiries come from riders the club has approved, so the
-                  club knows who it is talking to. Sign in to ask about this
-                  product.
-                </p>
-                {/* Sign in only, at the club's request. Asking for an account
-                    is on the sign-in page, and the club approves each one. */}
-                <div className="flex flex-wrap gap-3">
-                  <Link
-                    href={`/account?next=${encodeURIComponent(pathname)}`}
-                    className="bg-ink px-5 py-3 font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-chalk transition-colors duration-200 ease-out hover:bg-ink-soft"
-                  >
-                    Sign in
-                  </Link>
-                </div>
-              </div>
-            )}
 
             {phase === "compose" && (
               <div>

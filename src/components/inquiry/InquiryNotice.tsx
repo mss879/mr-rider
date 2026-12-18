@@ -21,7 +21,7 @@ export default function InquiryNotice() {
           No prices on the floor — riders ask, the club answers
         </p>
         <Link
-          href={`/account?next=${encodeURIComponent(pathname)}`}
+          href={`/account?mode=signup&next=${encodeURIComponent(pathname)}`}
           className="whitespace-nowrap font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-ink underline decoration-ink decoration-2 underline-offset-4 hover:text-ink-soft"
         >
           Request an account to inquire →

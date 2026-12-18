@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import ProductDescription from "@/components/ProductDescription";
 import ProductGallery from "@/components/ProductGallery";
 import SizePicker from "@/components/SizePicker";
@@ -9,6 +10,7 @@ import RequestInquiryButton from "@/components/inquiry/RequestInquiryButton";
 import { descriptionSummary } from "@/lib/description";
 import { getProduct } from "@/lib/db";
 import { productImageUrl } from "@/lib/images";
+import { MEMBER_COOKIE, isApprovedMember, memberGateOn } from "@/lib/memberGate";
 import { brandName, categoryName, subcategoryName } from "@/lib/taxonomy";
 
 /* One product, whole: every photo and the description. The grids only carry
@@ -16,12 +18,28 @@ import { brandName, categoryName, subcategoryName } from "@/lib/taxonomy";
    admin wrote in Description, and no photo past the second, reached the site.
 
    Rendered per request, not cached: when the club saves a product in /admin
-   and opens it here, they should see what they just saved. */
+   and opens it here, they should see what they just saved.
+
+   Members only. The grids are open to anyone, but a product's own page opens
+   only for a rider signed in to an account the club has approved. Everyone
+   else is sent to ask for an account, and comes back here once they are
+   approved and signed in. The check is made here on the server, before the
+   product is read, so nothing about it reaches a visitor's browser. */
 
 type Params = Promise<{ id: string }>;
 
+/** True for an approved, signed-in rider (see src/lib/memberGate.ts). */
+async function mayOpen(): Promise<boolean> {
+  if (!memberGateOn()) return true;
+  const jar = await cookies();
+  return isApprovedMember(jar.get(MEMBER_COOKIE)?.value);
+}
+
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { id } = await params;
+  if (!(await mayOpen())) {
+    return { title: "Members only", robots: { index: false, follow: false } };
+  }
   const p = await getProduct(decodeURIComponent(id));
   if (!p) return { title: "Not found", robots: { index: false, follow: true } };
   const image = productImageUrl(p.images?.[0]);
@@ -37,6 +55,10 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 
 export default async function ProductPage({ params }: { params: Params }) {
   const { id } = await params;
+  if (!(await mayOpen())) {
+    const back = `/shop/${encodeURIComponent(decodeURIComponent(id))}`;
+    redirect(`/account?mode=signup&next=${encodeURIComponent(back)}`);
+  }
   const p = await getProduct(decodeURIComponent(id));
   if (!p) notFound();
 

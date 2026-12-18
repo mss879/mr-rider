@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { accountAccess, wasApproved, type Access } from "@/lib/accountAccess";
+import { clearMemberPass, setMemberPass } from "@/lib/memberPass";
 import { getSupabaseBrowser } from "@/lib/supabaseBrowser";
 
 /** The rider's session, live — and only once the club has approved the
@@ -53,6 +54,29 @@ export function useSession(): { session: Session | null; ready: boolean } {
     };
   }, [sb, userId]);
 
+  const seen = settle(session, ready, checked);
+
+  // Product pages are rendered on the server, which cannot see this browser's
+  // sign-in: an approved rider's token goes along in a cookie, and is taken
+  // away as soon as nobody approved is signed in (see memberPass).
+  const token = seen.session?.access_token;
+  const settled = seen.ready;
+  useEffect(() => {
+    if (!settled) return;
+    if (token) setMemberPass(token);
+    else clearMemberPass();
+  }, [settled, token]);
+
+  return seen;
+}
+
+/** What the rest of the site is told: signed in only when the club has
+    approved the account. */
+function settle(
+  session: Session | null,
+  ready: boolean,
+  checked: { userId: string; access: Access } | null,
+): { session: Session | null; ready: boolean } {
   if (!session) return { session: null, ready };
 
   const access = checked?.userId === session.user.id ? checked.access : null;

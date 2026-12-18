@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   REFERRAL_CODE_MAX,
   cleanReferralCode,
   referralCodeError,
 } from "@/lib/applications";
 import { accountAccess } from "@/lib/accountAccess";
+import { setMemberPass } from "@/lib/memberPass";
 import { getSupabaseBrowser } from "@/lib/supabaseBrowser";
 import { useSession } from "@/lib/useSession";
 
@@ -66,12 +67,23 @@ const field =
 const notice =
   "border border-ink bg-chalk px-4 py-3 font-mono text-[11px] uppercase tracking-[0.12em] text-ink font-semibold";
 
-export default function AccountPanel({ next }: { next?: string }) {
+/** Remembers the last automatic "go back" so it cannot go round in circles. */
+const FORWARDED = "mr-rider:forwarded";
+
+export default function AccountPanel({
+  next,
+  start = "signin",
+}: {
+  next?: string;
+  /** Which tab to open on. Members-only pages send visitors here to ask for
+      an account first. */
+  start?: Mode;
+}) {
   const sb = getSupabaseBrowser();
   const router = useRouter();
   const { session, ready } = useSession();
 
-  const [mode, setMode] = useState<Mode>("signin");
+  const [mode, setMode] = useState<Mode>(start);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [outcome, setOutcome] = useState<Notice | null>(null);
@@ -81,6 +93,27 @@ export default function AccountPanel({ next }: { next?: string }) {
      slash — so "/\evil.example" would send a rider who just typed their
      password straight off-site. */
   const target = safeNext(next);
+
+  /* An approved rider who lands here from a members-only page is already
+     signed in (their pass for that page had run out, or the page was opened
+     in a fresh tab). Renew the pass and take them back, once: a second bounce
+     within half a minute stays here instead of going round in circles. */
+  const cameFrom = next !== undefined && target === next;
+  const token = session?.access_token;
+  useEffect(() => {
+    if (!token || outcome || !cameFrom) return;
+    try {
+      const last = JSON.parse(window.sessionStorage.getItem(FORWARDED) ?? "null") as
+        | { to?: string; at?: number }
+        | null;
+      if (last?.to === target && Date.now() - (last.at ?? 0) < 30_000) return;
+      window.sessionStorage.setItem(FORWARDED, JSON.stringify({ to: target, at: Date.now() }));
+    } catch {
+      return;
+    }
+    setMemberPass(token);
+    router.replace(target);
+  }, [token, outcome, cameFrom, target, router]);
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -128,8 +161,10 @@ export default function AccountPanel({ next }: { next?: string }) {
       // here signs it straight back out (the admin's own account aside).
       const access = await accountAccess(sb, res.user.id);
       setBusy(false);
-      if (access === "approved") router.push(target);
-      else setOutcome(access === "rejected" ? "rejected" : "requested");
+      if (access === "approved") {
+        setMemberPass(res.session.access_token);
+        router.push(target);
+      } else setOutcome(access === "rejected" ? "rejected" : "requested");
       return;
     }
 
@@ -141,8 +176,10 @@ export default function AccountPanel({ next }: { next?: string }) {
     }
     const access = await accountAccess(sb, res.user.id);
     setBusy(false);
-    if (access === "approved") router.push(target);
-    else if (access === "unknown") setError("Could not check your account. Please try again.");
+    if (access === "approved") {
+      if (res.session) setMemberPass(res.session.access_token);
+      router.push(target);
+    } else if (access === "unknown") setError("Could not check your account. Please try again.");
     else setOutcome(access);
   }
 

@@ -46,4 +46,30 @@ To fix, owner's decision (carried over from 15 Dec):
 
 - **Email addresses are not confirmed at sign-up** (Supabase → Authentication → "Confirm email" is off), so anyone can ask for an account with someone else's email. The Accounts tab's "Same email as your member" line is a hint, not proof: approve only people the club recognises. Turn confirmation on once Supabase sends its mail through Resend.
 
+## Added the same day: product pages for approved riders only
+
+Scope: `/shop/[id]`, `src/lib/memberGate.ts` (server), `src/lib/memberPass.ts` (browser), the Club price button, `/account?mode=signup`. No migration, no new API route, no new secret.
+
+What changed: the grids stay open, but a product's own page now opens only for a rider signed in to an approved account. The page checks this on the server before the product is read. Anyone else is sent to `/account` on the request-account tab and returns to the product after approval and sign-in. Club price does the same for a visitor.
+
+How it works: an approved rider's Supabase sign-in token goes to `/shop` pages in a cookie. The server asks the database (`is_approved()`, migration 33) whether that token belongs to an approved account; the database checks the token's signature and expiry. A yes is reused for two minutes, a no for thirty seconds.
+
+Environment tested: the local dev server against a stand-in for Supabase's sign-in endpoints on this machine (no Supabase, live or local, was used), walked in a browser with a throwaway test account; plus typecheck, lint and a production build.
+
+| # | Check | Result | Evidence |
+|----|-------|--------|----------|
+| 2 | Changing an ID | Pass | Every product id goes through the same check; there is no per-product permission to get wrong |
+| 3 | Secrets in the browser | Pass | No new secret. The cookie holds the rider's own sign-in token, which Supabase already keeps in the same browser. `check-client-bundle` clean |
+| 15 | CSRF | N/A | The cookie only decides whether a page may be read. Nothing is changed with it |
+| 19 | API without logging in | Pass | No cookie: sent to request an account, and the response holds no product name, photos or description (only the menu's public model list) |
+| 20 | Skipping the login | Pass | Junk cookie, a forged token that looks real, and an expired token are all refused. Approved shows the page; rejected and removed are refused; approved again shows it. The check is in the page on the server, not in the proxy and not in a hidden button |
+| 22 | Stolen login | Pass | Cookie is `Secure` on HTTPS, `SameSite=Lax`, limited to `/shop`, one hour at most, and removed at sign-out. It is not `HttpOnly` because the browser sets it; that adds nothing an attacker with script access could not already read from the Supabase session. The product page is rendered per request, so it is never stored by the CDN |
+
+Known limits, accepted for now:
+
+- The product table itself is still readable through Supabase's API with the public key, because the open grids are built from it. Someone technical could read a description that way. Closing it means giving the grids a cut-down public view and keeping the full table for approved accounts: a migration and a change to how every grid loads.
+- A rejected or removed rider can keep opening product pages for up to two minutes. Everything else is refused at once.
+- A full page load of a product page by a visitor shows the loading outline for a moment before the account page (the redirect is sent inside a 200 response because the page streams).
+- Product pages no longer appear in Google or as link previews; shared product links show "Members only". `robots.txt` now asks crawlers to skip `/shop/`.
+
 Blocking fails open: none.

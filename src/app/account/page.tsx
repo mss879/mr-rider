@@ -17,11 +17,13 @@ export const metadata: Metadata = {
 export default async function AccountPage({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string | string[] }>;
+  searchParams: Promise<{ next?: string | string[]; mode?: string | string[] }>;
 }) {
   // A repeated ?next= resolves to an array — take the first, never assume.
-  const { next: raw } = await searchParams;
+  const { next: raw, mode } = await searchParams;
   const next = Array.isArray(raw) ? raw[0] : raw;
+  // Members-only pages send visitors here to ask for an account first.
+  const start = (Array.isArray(mode) ? mode[0] : mode) === "signup" ? "signup" : "signin";
 
   return (
     <>
@@ -30,7 +32,7 @@ export default async function AccountPage({
         title="Ask the club."
         blurb="There are no prices on the floor. Request an account, and once the club approves it, ask about any product — the club replies in a thread you can come back to."
       />
-      <AccountPanel next={next} />
+      <AccountPanel next={next} start={start} />
     </>
   );
 }
