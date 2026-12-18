@@ -30,4 +30,13 @@ Known limits, accepted for now:
 - Files from abandoned forms stay in the private bucket. The query at the end of migration 30 lists them.
 - Deleting an account leaves its uploaded files behind; remove its folder in Storage → `listing-uploads`.
 
+Added later the same day, migration 31:
+
+- Only accounts the club approved (Accounts → Approve) may sell; then each item needs its own approval. Tested step by step: an unapproved account is refused, an approved member cannot publish or switch on their own item, and a changed item leaves the site until approved again. Full suite: 114 of 114.
+- The admin sign-in page no longer shows the admin's email address or the setup note.
+
+To fix, owner's decision:
+
+- **Email addresses are not confirmed at sign-up** (Supabase → Authentication → "Confirm email" is off), so anyone can sign up with someone else's email. Because of this the site never treats a matching email as proof of membership. Turn confirmation on once Supabase sends its mail through Resend, because its built-in mail is limited to a few an hour.
+
 Blocking fails open: none.

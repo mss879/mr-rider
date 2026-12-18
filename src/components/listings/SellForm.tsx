@@ -134,7 +134,7 @@ export default function SellForm() {
         next = {
           state: "stop",
           title: "Members only.",
-          text: "Selling here is for approved members. Apply, and once the club approves you, you can list your items.",
+          text: "Selling is for members the club has approved. Not a member yet? Apply. Already a member? Ask the club to approve your website account.",
           href: "/apply",
           cta: "Apply for membership",
         };
@@ -204,7 +204,7 @@ export default function SellForm() {
     return (
       <Stop
         title="Sign in first."
-        text="Create a free rider account, or sign in, and list your item in a few minutes."
+        text="Approved members can list items here. Sign in to your rider account to start."
         href={`/account?next=${encodeURIComponent(back)}`}
         cta="Sign in / create an account"
       />

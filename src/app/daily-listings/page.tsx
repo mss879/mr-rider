@@ -118,8 +118,8 @@ export default async function DailyListingsPage() {
           <div className="border border-line bg-chalk px-6 py-14 text-center">
             <p className="headline mb-3 text-3xl">Be the first to sell.</p>
             <p className="mx-auto mb-7 max-w-lg text-sm leading-relaxed text-ink-soft">
-              List a bike, parts or kit. The club checks the condition and that it is genuine, then it goes live
-              here.
+              Approved members can list a bike, parts or kit. The club checks the condition and that it is
+              genuine, then it goes live here.
             </p>
             <Link
               href="/sell"

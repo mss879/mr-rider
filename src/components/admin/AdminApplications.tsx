@@ -254,7 +254,7 @@ export default function AdminApplications({
                 )}
                 {r.status === "approved" && (
                   <span className="flex items-center font-mono text-[10px] uppercase tracking-[0.14em] text-ink-soft">
-                    Client profile created — see the Clients tab
+                    Now in Clients. To let them sell, approve their account in Accounts
                   </span>
                 )}
               </div>

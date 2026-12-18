@@ -151,8 +151,8 @@ export default function AdminListings({
     <section className="mb-14">
       <h2 className="headline mb-2 text-3xl">Member listings.</h2>
       <p className="mb-6 max-w-2xl text-sm leading-relaxed text-ink-soft">
-        Items riders want to sell. Check each one, then publish it. It shows under Daily Listings with the price
-        and the seller&apos;s name and city.
+        Items your members want to sell. Nothing goes live until you check it and press Publish. It then shows
+        under Daily Listings with the price and the seller&apos;s name and city.
       </p>
 
       <AccessSetting sb={sb} />
@@ -226,8 +226,8 @@ export default function AdminListings({
 /* ---------- who may list ---------- */
 
 const ACCESS = [
-  { value: "accounts", label: "Anyone with an account" },
   { value: "members", label: "Approved members only" },
+  { value: "accounts", label: "Anyone with an account" },
   { value: "closed", label: "Nobody (closed for now)" },
 ];
 

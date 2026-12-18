@@ -77,6 +77,9 @@ export default function AdminPanel() {
   const [tab, setTab] = useState<Tab>(tabFromUrl);
   const [appsNew, setAppsNew] = useState(0);
   const [listingsNew, setListingsNew] = useState(0);
+  /** Approved members by lower-case email, to help the admin recognise an
+      account. A hint only: anyone can sign up with any email address. */
+  const [memberNames, setMemberNames] = useState<Map<string, string>>(new Map());
   const [inquiriesNew, setInquiriesNew] = useState(0);
 
   useEffect(() => {
@@ -130,6 +133,20 @@ export default function AdminPanel() {
     }
     setProfiles((all as ProfileRow[]) ?? []);
     setMessages((msgs as MessageRow[]) ?? []);
+
+    const { data: members } = await sb
+      .from("clients")
+      .select("name,email")
+      .eq("status", "active")
+      .limit(1000);
+    setMemberNames(
+      new Map(
+        ((members as { name: string; email: string }[]) ?? []).map((m) => [
+          m.email.trim().toLowerCase(),
+          m.name,
+        ]),
+      ),
+    );
 
     const { count, error: cntErr } = await sb
       .from("membership_applications")
@@ -235,7 +252,7 @@ export default function AdminPanel() {
               type="email"
               required
               autoComplete="username"
-              placeholder="admin@mrrider.lk"
+              placeholder="Your admin email"
               className={field}
             />
           </div>
@@ -265,10 +282,6 @@ export default function AdminPanel() {
           >
             {signingIn ? "Signing in…" : "Sign in"}
           </button>
-          <p className="font-mono text-[10px] uppercase tracking-[0.14em] leading-relaxed text-ink-soft">
-            Create the admin user (admin@mrrider.lk) in Supabase →
-            Authentication → Users, then run migration 08.
-          </p>
         </form>
       </div>
     );
@@ -368,9 +381,9 @@ export default function AdminPanel() {
           {tab === "accounts" && (
           <section className="mb-14">
             <h2 className="headline mb-2 text-3xl">Accounts.</h2>
-            <p className="mb-6 font-mono text-[11px] uppercase tracking-[0.18em] text-ink-soft">
-              {profiles.length} auth accounts · member logins arrive with the next
-              phase — applications are reviewed in the Applications tab
+            <p className="mb-6 max-w-2xl text-sm leading-relaxed text-ink-soft">
+              Everyone who has signed up on the website ({profiles.length}). Approve an account to let that
+              person sell items. Each item still comes to you under Member Listings before it goes live.
             </p>
             {applications.length === 0 ? (
               <p className="border border-line bg-chalk px-6 py-12 text-center font-mono text-[11px] uppercase tracking-[0.16em] text-ink-soft">
@@ -396,6 +409,11 @@ export default function AdminPanel() {
                         {p.email} · joined {fmtDate(p.created_at)}
                         {p.rides ? ` · rides: ${p.rides}` : ""}
                       </p>
+                      {!p.is_admin && memberNames.has(p.email.toLowerCase()) && (
+                        <p className="mt-1 text-sm">
+                          Same email as your member <b>{memberNames.get(p.email.toLowerCase())}</b>
+                        </p>
+                      )}
                       {p.referral_code && (
                         <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.14em]">
                           Referral code{" "}
