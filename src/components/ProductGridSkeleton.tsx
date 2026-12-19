@@ -9,7 +9,14 @@
    Everything here is aria-hidden behind one status line: a screen reader
    should be told the floor is loading, not read twelve empty cards. */
 
-export default function ProductGridSkeleton({ cards = 9 }: { cards?: number }) {
+export default function ProductGridSkeleton({
+  cards = 9,
+  toolbar = false,
+}: {
+  cards?: number;
+  /** The shop's filter row, which sits under its search box on a phone. */
+  toolbar?: boolean;
+}) {
   return (
     <div className="mx-auto max-w-7xl px-6 py-10 lg:grid lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-10">
       <p role="status" className="sr-only">
@@ -33,7 +40,12 @@ export default function ProductGridSkeleton({ cards = 9 }: { cards?: number }) {
       </div>
 
       <div aria-hidden className="lg:col-start-2">
-        <span className="mb-6 block h-9 w-full max-w-md animate-pulse bg-line/40" />
+        <span
+          className={`block h-9 w-full max-w-md animate-pulse bg-line/40 ${toolbar ? "mb-3 sm:mb-6" : "mb-6"}`}
+        />
+        {toolbar && (
+          <span className="mb-6 block h-9 w-full animate-pulse bg-line/40 sm:hidden" />
+        )}
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
           {Array.from({ length: cards }).map((_, i) => (
             <div key={i} className="flex flex-col border border-line bg-chalk">

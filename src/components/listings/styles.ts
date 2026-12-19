@@ -4,7 +4,7 @@
 export const label =
   "mb-1.5 block font-mono text-[10px] uppercase tracking-[0.22em] text-ink-soft";
 export const field =
-  "w-full border bg-chalk px-3 py-3 text-sm transition-colors duration-200 ease-out placeholder:text-ink-soft/60";
+  "w-full border bg-chalk px-3 py-3 text-base sm:text-sm transition-colors duration-200 ease-out placeholder:text-ink-soft/60";
 export const border = (bad: boolean) => (bad ? "border-ink font-medium" : "border-line");
 export const errText =
   "mt-1 block font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ink";

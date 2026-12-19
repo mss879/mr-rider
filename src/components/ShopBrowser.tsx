@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { Fragment, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import ProductCard from "@/components/ProductCard";
 import { matchesBrand, type Product } from "@/lib/data";
+import { SHOP_FLOOR_ID, SHOP_SEARCH_EVENT } from "@/lib/shopSearch";
 import {
   breadcrumbs,
   brandName,
@@ -245,6 +246,31 @@ export default function ShopBrowser({
     setClearanceOnly(false);
   };
 
+  /* The menu's search. A new one arrives as a fresh mount with #floor on the
+     address; the browser's own jump misses it, because the loading skeleton is
+     on screen at that moment. The hash then comes off, so Back from a product
+     does not jump here again. Repeating the search already in the address
+     changes no props at all, so the event carries that one. */
+  useEffect(() => {
+    const toFloor = () =>
+      document.getElementById(SHOP_FLOOR_ID)?.scrollIntoView();
+    if (window.location.hash === `#${SHOP_FLOOR_ID}`) {
+      toFloor();
+      window.history.replaceState(
+        null,
+        "",
+        window.location.pathname + window.location.search,
+      );
+    }
+    const onSearch = (e: Event) => {
+      clearAll();
+      setQ((e as CustomEvent<string>).detail);
+      toFloor();
+    };
+    window.addEventListener(SHOP_SEARCH_EVENT, onSearch);
+    return () => window.removeEventListener(SHOP_SEARCH_EVENT, onSearch);
+  }, []);
+
   const catCounts = useMemo(() => {
     const m = new Map<string, number>();
     for (const p of products) m.set(p.category, (m.get(p.category) ?? 0) + 1);
@@ -262,7 +288,10 @@ export default function ShopBrowser({
   const headingCategory = cats.size === 1 ? getCategory([...cats][0]) : undefined;
 
   return (
-    <div className="mx-auto max-w-7xl px-6 py-10 lg:grid lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-10">
+    <div
+      id={SHOP_FLOOR_ID}
+      className="mx-auto max-w-7xl px-6 py-10 lg:grid lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-10"
+    >
       {/* breadcrumbs */}
       <nav
         aria-label="Breadcrumb"
@@ -288,22 +317,32 @@ export default function ShopBrowser({
         ))}
       </nav>
 
-      {/* toolbar (mobile filters toggle + search + sort) */}
+      {/* toolbar (mobile filters toggle + search + sort). On a phone the search
+          takes a row of its own: sharing one with Filters and Sort left it
+          about 60px wide. */}
       <div className="mb-6 flex flex-wrap items-center gap-3 lg:col-start-2 lg:row-start-2">
-        <label className="flex min-w-0 flex-1 items-center gap-2 border-b-2 border-ink">
+        <label className="flex w-full min-w-0 items-center gap-2 border-b-2 border-ink sm:w-auto sm:flex-1">
           <span className="sr-only">Search the shop</span>
+          {/* 16px on phones: iOS zooms the whole page in on anything smaller. */}
           <input
+            type="text"
+            inputMode="search"
+            enterKeyHint="search"
             value={q}
+            onKeyDown={(e) => {
+              // Results filter as you type; Enter just puts the keyboard away.
+              if (e.key === "Enter") e.currentTarget.blur();
+            }}
             onChange={(e) => setQ(e.target.value)}
             placeholder="SEARCH THE FLOOR…"
-            className="w-full min-w-0 bg-transparent py-2 font-mono text-xs uppercase tracking-[0.14em] placeholder:text-ink-soft/70 focus:outline-none"
+            className="w-full min-w-0 bg-transparent py-2 font-mono text-base uppercase tracking-[0.08em] sm:text-xs sm:tracking-[0.14em] placeholder:text-ink-soft/70 focus:outline-none"
           />
           {q && (
             <button
               type="button"
               onClick={() => setQ("")}
               aria-label="Clear search"
-              className="font-mono text-xs text-ink-soft hover:text-ink"
+              className="-my-1 p-2 font-mono text-sm text-ink-soft hover:text-ink sm:my-0 sm:p-0 sm:text-xs"
             >
               ✕
             </button>
@@ -313,12 +352,13 @@ export default function ShopBrowser({
           type="button"
           onClick={() => setPanelOpen((v) => !v)}
           aria-expanded={panelOpen}
-          className="whitespace-nowrap border border-ink px-4 py-2 font-mono text-[11px] font-semibold uppercase tracking-[0.16em] lg:hidden"
+          className="flex-1 whitespace-nowrap border border-ink px-3 py-2 font-mono text-[11px] font-semibold uppercase tracking-[0.16em] sm:flex-none sm:px-4 lg:hidden"
         >
           Filters {activeCount > 0 ? `(${activeCount})` : ""}
         </button>
-        <label className="flex items-center gap-2">
-          <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-ink-soft">
+        {/* Below 375px the word gives way so the two stay on one line. */}
+        <label className="flex shrink-0 items-center gap-2">
+          <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-ink-soft max-[374px]:sr-only">
             Sort
           </span>
           <select

@@ -542,7 +542,7 @@ function Form({
             <label htmlFor="sl-usage" className={label}>
               How much has it been used? <span className="normal-case">(optional)</span>
             </label>
-            <input {...text("usage")} maxLength={200} placeholder="Two seasons, about 3,000 km, never crashed" />
+            <input {...text("usage")} maxLength={200} placeholder="Two seasons, about 3,000 km" />
           </div>
           <div data-field="description">
             <label htmlFor="sl-description" className={label}>

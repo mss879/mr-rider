@@ -3,7 +3,15 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+  type MouseEvent as ReactMouseEvent,
+} from "react";
 import {
   brandName,
   categories,
@@ -16,6 +24,7 @@ import {
 import ProfileMenu, { riderName } from "@/components/ProfileMenu";
 import type { NavAvailability } from "@/lib/db";
 import { SITE_LOGO, SITE_LOGO_SIZE, SITE_NAME } from "@/lib/site";
+import { SHOP_FLOOR_ID, SHOP_SEARCH_EVENT } from "@/lib/shopSearch";
 import { getSupabaseBrowser } from "@/lib/supabaseBrowser";
 import { useSession } from "@/lib/useSession";
 
@@ -207,6 +216,27 @@ export default function SiteHeader({
     await getSupabaseBrowser()?.auth.signOut({ scope: "local" });
     router.refresh();
   }, [router]);
+
+  /* A link to another aisle of the shop changes the query and not the path, so
+     the effect above never sees it and the menu stayed open over the page. */
+  const closeOnLink = (e: ReactMouseEvent) => {
+    if (!(e.target as Element).closest("a")) return;
+    setMobileOpen(false);
+    setMegaOpen(false);
+  };
+
+  const searchShop = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const q = String(new FormData(e.currentTarget).get("q") ?? "").trim();
+    if (!q) return;
+    setMobileOpen(false);
+    const search = `?${new URLSearchParams({ q })}`;
+    if (pathname === "/shop" && window.location.search === search) {
+      window.dispatchEvent(new CustomEvent(SHOP_SEARCH_EVENT, { detail: q }));
+      return;
+    }
+    router.push(`/shop${search}#${SHOP_FLOOR_ID}`);
+  };
 
   const clearTimers = useCallback(() => {
     if (closeTimer.current) clearTimeout(closeTimer.current);
@@ -461,6 +491,7 @@ export default function SiteHeader({
           <div
             className="absolute inset-x-0 top-full hidden border-b border-line bg-paper shadow-[0_18px_40px_-24px_rgba(0,0,0,0.45)] xl:block"
             onMouseEnter={openMega}
+            onClick={closeOnLink}
           >
             <div className="mx-auto grid max-w-7xl grid-cols-[240px_minmax(0,1fr)] gap-0 px-6">
               <ul className="border-r border-line py-6 pr-6" aria-label="Product categories">
@@ -603,7 +634,10 @@ export default function SiteHeader({
 
       {/* MOBILE — one expandable level before products reach the screen. */}
       {mobileOpen && (
-        <div className="fixed inset-0 z-50 flex flex-col overflow-y-auto bg-carbon text-chalk xl:hidden">
+        <div
+          className="fixed inset-0 z-50 flex flex-col overflow-y-auto bg-carbon text-chalk xl:hidden"
+          onClick={closeOnLink}
+        >
           <div className="sticky top-0 flex items-center justify-between border-b border-line-dark bg-carbon px-6 py-4">
             <Image
               src={SITE_LOGO}
@@ -622,6 +656,48 @@ export default function SiteHeader({
               Close ✕
             </button>
           </div>
+
+          {/* action and method are the fallback if the script has not loaded. */}
+          <form
+            role="search"
+            action="/shop"
+            method="get"
+            onSubmit={searchShop}
+            className="mx-6 mt-6 flex items-center border border-chalk/40 focus-within:border-chalk"
+          >
+            <label htmlFor="menu-search" className="sr-only">
+              Search the shop
+            </label>
+            <input
+              id="menu-search"
+              name="q"
+              type="text"
+              inputMode="search"
+              enterKeyHint="search"
+              autoComplete="off"
+              maxLength={100}
+              placeholder="Search the shop…"
+              className="w-full min-w-0 bg-transparent px-4 py-3 text-base text-chalk placeholder:text-chalk/60 focus:outline-none"
+            />
+            <button
+              type="submit"
+              aria-label="Search"
+              className="shrink-0 self-stretch bg-chalk px-4 text-carbon"
+            >
+              <svg
+                aria-hidden
+                viewBox="0 0 24 24"
+                className="size-5"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.5"
+                strokeLinecap="square"
+              >
+                <circle cx="10.5" cy="10.5" r="6.5" />
+                <path d="m15.5 15.5 5 5" />
+              </svg>
+            </button>
+          </form>
 
           <nav className="flex flex-1 flex-col px-6 py-6" aria-label="Mobile">
             <p className="mb-2 font-mono text-[10px] uppercase tracking-[0.22em] text-chalk/40">

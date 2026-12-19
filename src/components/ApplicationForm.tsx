@@ -17,7 +17,7 @@ import { getSupabaseBrowser } from "@/lib/supabaseBrowser";
 type Status = "idle" | "sending" | "sent";
 
 const field =
-  "w-full border bg-chalk px-3 py-3 text-sm transition-colors duration-200 ease-out placeholder:text-ink-soft/60";
+  "w-full border bg-chalk px-3 py-3 text-base sm:text-sm transition-colors duration-200 ease-out placeholder:text-ink-soft/60";
 const label =
   "mb-1.5 block font-mono text-[10px] uppercase tracking-[0.22em] text-ink-soft";
 const errText =
@@ -287,7 +287,7 @@ export default function ApplicationForm() {
               name="addressLine1"
               autoComplete="address-line1"
               className={`${field} ${border(!!errors.addressLine1)}`}
-              placeholder="Street address, P.O. box, company name"
+              placeholder="Street address or P.O. box"
             />
             {errors.addressLine1 && (
               <span className={errText}>{errors.addressLine1}</span>

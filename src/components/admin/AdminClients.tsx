@@ -118,8 +118,8 @@ export default function AdminClients({ sb }: { sb: SupabaseClient }) {
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search name, email, phone, city, referral code…"
-          className="w-full max-w-md border border-line bg-chalk px-3 py-2.5 text-sm transition-colors duration-200 ease-out placeholder:text-ink-soft/60 focus:border-ink sm:w-auto sm:flex-1"
+          placeholder="Name, email, phone, city or code…"
+          className="w-full max-w-md border border-line bg-chalk px-3 py-2.5 text-base sm:text-sm transition-colors duration-200 ease-out placeholder:text-ink-soft/60 focus:border-ink sm:w-auto sm:flex-1"
         />
         {query && (
           <>

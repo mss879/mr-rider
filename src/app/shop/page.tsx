@@ -43,7 +43,10 @@ export default async function ShopPage({
         blurb="Everything sellable lives here — bar tape to full race builds. No aisle-hopping between menus: pick your filters, then ask us about anything on the floor."
       />
       <InquiryNotice />
+      {/* Keyed on the address: going from one aisle or search to another while
+          already in the shop must start the filters over, not keep the old. */}
       <ShopBrowser
+        key={JSON.stringify([resolved.cat, resolved.sub, initialBrand, q])}
         products={products}
         initialCategory={resolved.cat}
         initialSubcategory={resolved.sub}

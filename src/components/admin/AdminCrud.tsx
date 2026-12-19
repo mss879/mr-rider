@@ -111,7 +111,7 @@ function asArray(v: unknown): string[] {
 type StoredFile = { bucket: string; path: string };
 
 const fieldCls =
-  "w-full border border-line bg-chalk px-3 py-2.5 text-sm placeholder:text-ink-soft/60";
+  "w-full border border-line bg-chalk px-3 py-2.5 text-base sm:text-sm placeholder:text-ink-soft/60";
 const labelCls =
   "mb-1 block font-mono text-[10px] uppercase tracking-[0.2em] text-ink-soft";
 const errCls =
@@ -551,7 +551,7 @@ export default function AdminCrud({
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="SEARCH BY NAME, BRAND OR ID…"
-                className="w-full min-w-0 bg-transparent py-2 font-mono text-xs uppercase tracking-[0.14em] placeholder:text-ink-soft/60 focus:outline-none"
+                className="w-full min-w-0 bg-transparent py-2 font-mono text-base uppercase tracking-[0.04em] sm:text-xs sm:tracking-[0.14em] placeholder:text-ink-soft/60 focus:outline-none"
               />
               {query && (
                 <button
