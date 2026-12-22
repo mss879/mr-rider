@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import ProductDescription from "@/components/ProductDescription";
@@ -7,10 +7,10 @@ import ProductGallery from "@/components/ProductGallery";
 import SizePicker from "@/components/SizePicker";
 import InquiryNotice from "@/components/inquiry/InquiryNotice";
 import RequestInquiryButton from "@/components/inquiry/RequestInquiryButton";
-import { descriptionSummary } from "@/lib/description";
-import { getProduct } from "@/lib/db";
-import { productImageUrl } from "@/lib/images";
+import { getProduct, getProductPreview } from "@/lib/db";
+import { isLinkPreviewApp, shareImage } from "@/lib/linkPreview";
 import { MEMBER_COOKIE, isApprovedMember, memberGateOn } from "@/lib/memberGate";
+import { SITE_NAME } from "@/lib/site";
 import { brandName, categoryName, subcategoryName } from "@/lib/taxonomy";
 
 /* One product, whole: every photo and the description. The grids only carry
@@ -24,7 +24,11 @@ import { brandName, categoryName, subcategoryName } from "@/lib/taxonomy";
    only for a rider signed in to an account the club has approved. Everyone
    else is sent to ask for an account, and comes back here once they are
    approved and signed in. The check is made here on the server, before the
-   product is read, so nothing about it reaches a visitor's browser. */
+   product is read, so its description, sizes and stock never reach a
+   visitor's browser.
+
+   The one thing anyone gets is the card a shared link shows in a chat: name,
+   brand, type and first photo, which the open grids show anyway. */
 
 type Params = Promise<{ id: string }>;
 
@@ -35,29 +39,63 @@ async function mayOpen(): Promise<boolean> {
   return isApprovedMember(jar.get(MEMBER_COOKIE)?.value);
 }
 
+/* The same for everyone, approved or not: this is what WhatsApp and the rest
+   read to draw the card (src/lib/linkPreview.ts). */
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
-  const { id } = await params;
-  if (!(await mayOpen())) {
-    return { title: "Members only", robots: { index: false, follow: false } };
-  }
-  const p = await getProduct(decodeURIComponent(id));
+  const p = await getProductPreview(decodeURIComponent((await params).id));
   if (!p) return { title: "Not found", robots: { index: false, follow: true } };
-  const image = productImageUrl(p.images?.[0]);
+  const type = subcategoryName(p.subcategory) || categoryName(p.category);
+  const description = `${brandName(p.brand)} · ${type}. For ${SITE_NAME} members: sign in or request an account to see it and ask the club about it.`;
+  const path = `/shop/${encodeURIComponent(p.id)}`;
+  const images = [shareImage(p)];
   return {
     title: p.name,
-    description:
-      descriptionSummary(p.description) ||
-      `${brandName(p.brand)} ${p.name} — ask the club about it.`,
-    alternates: { canonical: `/shop/${encodeURIComponent(p.id)}` },
-    openGraph: image ? { images: [image] } : undefined,
+    description,
+    alternates: { canonical: path },
+    // Search engines would only find the account page behind this address.
+    robots: memberGateOn() ? { index: false, follow: false } : undefined,
+    // Written out whole: a page's openGraph and twitter replace the layout's.
+    openGraph: {
+      type: "website",
+      siteName: SITE_NAME,
+      locale: "en_LK",
+      url: path,
+      title: p.name,
+      description,
+      images,
+    },
+    twitter: { card: "summary_large_image", title: p.name, description, images },
   };
+}
+
+/** What a chat app's link reader gets in place of the redirect to /account.
+    Nobody normally sees it, but it works if someone does. */
+function MembersOnly({ accountHref }: { accountHref: string }) {
+  return (
+    <section className="mx-auto flex max-w-7xl flex-col items-start gap-4 px-6 py-16">
+      <h1 className="font-display text-3xl font-bold uppercase leading-tight tracking-wide md:text-4xl">
+        Members only
+      </h1>
+      <p className="text-sm text-ink-soft">Sign in or request an account to see this product.</p>
+      <Link
+        href={accountHref}
+        className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] underline decoration-2 underline-offset-4"
+      >
+        Go to account →
+      </Link>
+    </section>
+  );
 }
 
 export default async function ProductPage({ params }: { params: Params }) {
   const { id } = await params;
   if (!(await mayOpen())) {
     const back = `/shop/${encodeURIComponent(decodeURIComponent(id))}`;
-    redirect(`/account?mode=signup&next=${encodeURIComponent(back)}`);
+    const accountHref = `/account?mode=signup&next=${encodeURIComponent(back)}`;
+    if (isLinkPreviewApp((await headers()).get("user-agent"))) {
+      return <MembersOnly accountHref={accountHref} />;
+    }
+    redirect(accountHref);
   }
   const p = await getProduct(decodeURIComponent(id));
   if (!p) notFound();

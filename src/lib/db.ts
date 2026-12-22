@@ -439,6 +439,44 @@ export async function getProduct(id: string): Promise<Product | null> {
   return { ...toProduct(row), images: row.images ?? undefined };
 }
 
+/** SHARED LINKS — what the card for /shop/[id] shows (src/lib/linkPreview.ts).
+    Anyone may see it, so it reads only what the open grids already show. */
+export type ProductPreview = Pick<Product, "id" | "name" | "brand" | "category" | "subcategory"> & {
+  image?: string;
+};
+
+export async function getProductPreview(id: string): Promise<ProductPreview | null> {
+  const sample = () => {
+    const p = mockProducts.find((m) => m.id === id);
+    return p ? { ...p, image: p.images?.[0] } : null;
+  };
+  const sb = getSupabase();
+  if (!sb) return sample();
+  const [{ data, error }] = await Promise.all([
+    sb
+      .from("products")
+      .select("id,name,brand,category,subcategory,images")
+      .eq("id", id)
+      .abortSignal(AbortSignal.timeout(5000))
+      .maybeSingle(),
+    loadTaxonomy(), // the brand and type names
+  ]);
+  if (error) {
+    console.warn(`[db] product card ${id}: ${error.message} — falling back to mock data`);
+    return sample();
+  }
+  if (!data) return null;
+  const row = data as Pick<ProductRow, "id" | "name" | "brand" | "category" | "subcategory" | "images">;
+  return {
+    id: row.id,
+    name: row.name,
+    brand: row.brand,
+    category: row.category,
+    subcategory: row.subcategory ?? "",
+    image: row.images?.[0],
+  };
+}
+
 /** COACHING — /coaching (migration 03) */
 export const getCoaches = () =>
   fromTable<CoachRow, Coach>("coaches", toCoach, mockCoaches, "id");

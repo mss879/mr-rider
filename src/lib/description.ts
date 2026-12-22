@@ -166,13 +166,3 @@ export function splitLabel(line: string): [string, string] | null {
   if (!m || /https?$/i.test(m[1])) return null;
   return [m[1].trim(), (m[2] ?? "").trim()];
 }
-
-/** First paragraph as plain text, for meta descriptions. */
-export function descriptionSummary(raw: string | null | undefined, max = 160): string {
-  const first = parseDescription(raw).find(
-    (b) => b.kind === "lines" && b.lines.join(" ").length > 40,
-  );
-  if (!first || first.kind !== "lines") return "";
-  const s = first.lines.join(" ");
-  return s.length > max ? `${s.slice(0, max - 1).trimEnd()}…` : s;
-}
